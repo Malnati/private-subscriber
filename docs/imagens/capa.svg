@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 282" width="1200" height="282" role="img" aria-labelledby="title desc">
+  <title id="title">Private Subscriber</title>
+  <desc id="desc">Caixa privada de notificações. Um sino verde entre órbitas de mensagens.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".3">
+      <stop stop-color="#06282e"/>
+      <stop offset="1" stop-color="#0a4645"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#29d8ac" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#29d8ac" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.25" fill="#9ce9d9" opacity=".15"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1200" height="282" rx="22"/></clipPath>
+    <g id="envelope">
+      <rect x="-24" y="-24" width="48" height="48" rx="14" fill="#114f4b" stroke="#46988a"/>
+      <g stroke="#a3f8de" stroke-width="2.4" stroke-linejoin="round" fill="none">
+        <rect x="-12" y="-9" width="24" height="18" rx="3"/>
+        <path d="M-11-7 0 1 11-7"/>
+      </g>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="282" fill="url(#bg)"/>
+    <rect x="628" width="580" height="282" fill="url(#grid)"/>
+    <g transform="translate(936 141)">
+      <circle r="257" fill="url(#glow)"/>
+      <g fill="none" stroke="#76f4ce">
+        <circle r="94" opacity=".45"/>
+        <circle r="140" opacity=".36"/>
+        <circle r="195" opacity=".22"/>
+        <circle r="248" opacity=".13"/>
+      </g>
+      <circle r="79" fill="#092e31"/>
+      <g transform="scale(.38) translate(-256 -256)">
+        <g fill="none" stroke="#66f5ca" stroke-width="28" stroke-linecap="round">
+          <path d="M151 133Q100 167 100 232M361 133Q412 167 412 232"/>
+          <path stroke="#fff" d="M219 367q37 47 74 0"/>
+        </g>
+        <path fill="#66f5ca" d="M238 142a18 18 0 1 1 36 0v9q76 15 76 103c0 43 31 53 31 70q0 13-18 13H149q-18 0-18-13c0-17 31-27 31-70q0-88 76-103Z"/>
+      </g>
+      <use href="#envelope" transform="translate(-173 -90) rotate(-14)"/>
+      <use href="#envelope" transform="translate(124 65) rotate(13)"/>
+      <g fill="#71f2ce">
+        <circle cx="-121" cy="70" r="5"/><circle cx="174" cy="-88" r="6"/><circle cx="-236" cy="76" r="3"/>
+      </g>
+    </g>
+    <g font-family="Inter, system-ui, sans-serif">
+      <text x="68" y="143" font-size="69" font-weight="750" letter-spacing="-3" fill="#fff">Private <tspan fill="#66f5ca">Subscriber</tspan></text>
+      <text x="72" y="200" font-size="31" font-weight="450" fill="#cfebe4">Caixa privada de notificações</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,143 @@
+[Private Subscriber](../README.md) / Implantação e operação
+
+# Publicar a Caixa Privada
+
+O pacote em [`frontend/standalone/push/`](../frontend/standalone/push/) contém o cliente compilado. O exemplo usa Caddy 2 em Linux e uma API já provisionada na mesma máquina. Substitua `caixa.example.org` pelo domínio real. O repositório não fornece o servidor de mensagens, o terminal para aprovação de aparelhos ou chaves de produção.
+
+## Antes de publicar
+
+Reserve **uma origem HTTPS exclusiva**, com DNS e certificado válidos. O app registra `/sw.js` com escopo `/`, usa IndexedDB e limpa o armazenamento local e de sessão da origem na inicialização. O service worker também pode limpar os caches da origem. Não compartilhe o domínio com outro aplicativo nem instale a caixa em um subdiretório.
+
+| Rota na origem pública | Quem responde | Requisito |
+| --- | --- | --- |
+| `/`, `/admin.js`, `/decoder.js`, CSS e ícones | Servidor de arquivos | Servir apenas o conteúdo de `frontend/standalone/push/`. |
+| `/app.webmanifest` e `/sw.js` | Servidor de arquivos | Manifesto JSON e JavaScript com o tipo correto. Revalidar a cada atualização. |
+| `GET /reader.json` | Configuração pública do ambiente | JSON sem autenticação, sem redirecionamento e sem segredos. |
+| `POST /vault/*` | Backend compatível | Preservar o caminho e a origem. Responder em JSON, sem cache e sem redirecionamentos. |
+
+A API precisa implementar o protocolo do leitor. Um servidor ntfy isolado não fornece esse contrato. O cliente usa `pair`, `verify`, `status` e `confirm` na vinculação, `read`, `ack` e `delete` nas entregas e `config` e `subscribe` para avisos. Algumas chamadas dependem do tipo de entrega ou da etapa de aprovação. O cliente usa WebAuthn e espera desafios e mensagens cifrados pelo servidor. A requisição à API não envia cookies.
+
+## Configurar o ambiente
+
+Crie `/etc/private-subscriber/reader.json` fora do diretório do PWA, com permissão de leitura para o usuário do Caddy. Este exemplo usa HTTPS na porta padrão.
+
+```json
+{
+  "origin": "https://caixa.example.org",
+  "rpId": "caixa.example.org",
+  "storage": "private-subscriber-prod"
+}
+```
+
+- **`origin`** deve ser igual a `location.origin`, incluindo a porta se ela não for a padrão. Omita caminho e barra final.
+- **`rpId`** deve ser igual a `location.hostname`, sem protocolo ou porta. Configure o mesmo valor no backend WebAuthn.
+- **`storage`** nomeia o banco IndexedDB local. Em uma instalação existente, mantenha o valor já configurado, inclusive se o repositório mudar de nome. Mudá-lo pode fazer os aparelhos perderem o acesso à chave local.
+
+Use outra origem para homologação. Trate mudanças de domínio como migrações de credenciais e planeje a revinculação dos aparelhos.
+
+## Preparar uma versão
+
+Execute na raiz do checkout, com Bash, Git, GNU tar e GNU coreutils. A conta de implantação precisa escrever em `/srv/private-subscriber`. O servidor web precisa apenas ler os arquivos. O pacote vem do commit escolhido e não inclui alterações locais.
+
+```bash
+set -euo pipefail
+base=/srv/private-subscriber
+rev=$(git rev-parse --verify HEAD)
+dest="$base/releases/$rev"
+umask 022
+mkdir -p "$base/releases"
+mkdir "$dest"
+git archive "$rev:frontend/standalone/push" | tar -x -C "$dest"
+for f in index.html app.webmanifest admin.js decoder.js sw.js style.css icon.svg icon-{180,192,512}.png; do
+  test -s "$dest/$f"
+done
+readlink "$base/current" || true
+ln -sT "$dest" "$base/next-$rev"
+mv -Tf "$base/next-$rev" "$base/current"
+```
+
+Anote o destino anterior de `current` para reversão. Na primeira instalação não há destino anterior. O comando `mkdir "$dest"` evita sobrescrever uma versão já preparada. Para reativar uma versão existente, use a seção de reversão.
+
+## Servir com Caddy
+
+O [Caddyfile](Caddyfile) separa a API, a configuração pública e os arquivos da aplicação. Para um serviço já configurado, integre o bloco ao arquivo ativo ou use um `import`. Preserve os demais sites. Ajuste os valores padrão no exemplo ou defina estas variáveis no ambiente **do serviço Caddy**.
+
+| Variável | Padrão do exemplo | Uso |
+| --- | --- | --- |
+| `CAIXA_HOST` | `caixa.example.org` | Domínio público atendido pelo Caddy |
+| `CAIXA_ROOT` | `/srv/private-subscriber/current` | Link para a versão ativa |
+| `CAIXA_CONFIG` | `/etc/private-subscriber` | Diretório que contém `reader.json` |
+| `CAIXA_API` | `127.0.0.1:9000` | Backend HTTP local, sem suprimir o prefixo `/vault/` |
+
+Nas respostas de `/vault/`, o Caddy remove o cabeçalho `Cache-Control` recebido da API e envia apenas `Cache-Control: no-store`. O exemplo mantém o backend em loopback. Se o backend estiver em outra máquina, configure transporte HTTPS com validação de certificado. Limite o acesso ao serviço de origem. Não registre corpos de requisições, códigos de vinculação, assinaturas WebAuthn ou conteúdo de mensagens.
+
+Com DNS apontando para o host e portas 80 e 443 acessíveis, o Caddy pode gerenciar o certificado HTTPS. Em uma instalação Linux com systemd, após integrar o bloco, valide o arquivo ativo e recarregue o serviço. Se usar variáveis de ambiente, a validação precisa receber os mesmos valores do serviço.
+
+```bash
+caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+sudo systemctl reload caddy
+```
+
+## Verificar o deploy
+
+Defina a origem real. Os comandos abaixo consultam somente recursos públicos e verificam as duas configurações JSON, os arquivos essenciais e o tipo do service worker. Requerem Bash, curl e Python 3.
+
+```bash
+set -euo pipefail
+url=https://caixa.example.org
+curl -fsS "$url/reader.json" | python3 -c '
+import json, sys
+from urllib.parse import urlsplit
+cfg = json.load(sys.stdin)
+origin = sys.argv[1]
+if cfg.get("origin") != origin or cfg.get("rpId") != urlsplit(origin).hostname or not cfg.get("storage"):
+    sys.exit("Confira origin, rpId e storage")
+' "$url"
+curl -fsS "$url/app.webmanifest" | python3 -c '
+import json, sys
+if json.load(sys.stdin).get("display") != "standalone":
+    sys.exit("Manifesto inesperado")
+'
+for f in index.html admin.js decoder.js sw.js style.css icon.svg icon-{180,192,512}.png; do
+  test "$(curl -fsS -o /dev/null -w '%{http_code}' "$url/$f")" = 200
+done
+curl -fsSI "$url/sw.js" | grep -Ei '^content-type:.*javascript'
+```
+
+Depois, use um aparelho e um tópico de homologação.
+
+1. Abra o domínio em uma janela própria. Confira se o navegador registra `/sw.js` e se a tela **Vincular aparelho** aparece.
+2. Siga o [fluxo de vinculação](uso.md#vincular-o-aparelho). Compare os oito grupos do identificador antes da aprovação.
+3. Envie pelo serviço de origem uma mensagem sem dados sensíveis. Confira a lista, a autenticação, a leitura, a cópia e o resultado da exclusão.
+4. Se habilitou Web Push, confira em um aparelho real se o aviso chega sem o corpo da mensagem. Abra o aviso e confirme que a leitura exige a chave de acesso.
+
+## Reverter uma versão
+
+Escolha o identificador completo do commit anterior entre os diretórios de `releases`. Confirme que o backend e o `reader.json` continuam compatíveis. O exemplo troca apenas os arquivos do PWA.
+
+```bash
+set -euo pipefail
+base=/srv/private-subscriber
+ls -1 "$base/releases"
+read -r -p "Commit anterior " anterior
+[[ "$anterior" =~ ^[a-f0-9]{40}$ ]]
+for f in index.html app.webmanifest admin.js decoder.js sw.js style.css icon.svg icon-{180,192,512}.png; do
+  test -s "$base/releases/$anterior/$f"
+done
+ln -sT "$base/releases/$anterior" "$base/rollback-$$"
+mv -Tf "$base/rollback-$$" "$base/current"
+```
+
+Feche e reabra o aplicativo para verificar a atualização do service worker. Repita as verificações do deploy. Preserve os dados locais dos aparelhos durante a reversão.
+
+## Diagnóstico
+
+| Sintoma | Verificação |
+| --- | --- |
+| O HTML abre, mas o vínculo não aparece | Confirme HTTPS, WebAuthn, armazenamento e os três campos de `reader.json`. O leitor não inicia dentro de um iframe. |
+| A API responde com HTML, 404 ou 502 | Confira o destino de `CAIXA_API` e a preservação de `/vault/`. Não redirecione erros de API para `index.html`. |
+| As chamadas expiram | O cliente cancela requisições ao cofre após 16 segundos. Verifique latência, erros e disponibilidade do backend. |
+| A versão anterior continua visível | Confira o destino de `current`, os cabeçalhos de cache e o service worker ativo. |
+| Avisos ausentes, mas leitura normal | Confira permissões, instalação na tela inicial e a configuração de Web Push no serviço. |
+
+[Voltar à apresentação](../README.md) · [Guia do usuário](uso.md)
