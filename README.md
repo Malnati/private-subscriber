@@ -22,14 +22,14 @@
 
 <p align="center">
   <a href="docs/imagens/vincular.png"><img src="docs/imagens/vincular.png" width="32%" alt="Vincular aparelho por código do terminal ou câmera"></a>
-  <a href="docs/imagens/caixa.png"><img src="docs/imagens/caixa.png" width="32%" alt="Caixa com duas mensagens nos tópicos Relatórios e Equipe"></a>
+  <a href="docs/imagens/caixa.png"><img src="docs/imagens/caixa.png" width="32%" alt="Caixa com duas mensagens nos tópicos security e deploy"></a>
   <a href="docs/imagens/mensagem.png"><img src="docs/imagens/mensagem.png" width="32%" alt="Mensagem aberta com os botões Copiar e Excluir"></a>
 </p>
 
 *Capturas do PWA no Chromium com dados fictícios. Selecione uma imagem para ampliá-la.*
 
 1. **Vincule o aparelho.** Leia o QR Code ou digite o código do terminal. Crie a chave de acesso e confirme a aprovação do aparelho.
-2. **Escolha uma mensagem.** A caixa separa as entregas por tópico e indica quais permitem uma única leitura.
+2. **Escolha uma mensagem.** Abra a mensagem em até 60 segundos após a publicação. A caixa indica quais permitem uma única leitura.
 3. **Confirme sua identidade.** O texto fica visível por até 30 segundos. Você pode copiá-lo ou solicitar a exclusão. Ao sair da tela, o app oculta o conteúdo.
 
 ## Primeiros passos
