@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="26" role="img" aria-label="ACESSO · Passkey">
+  <title>ACESSO · Passkey</title>
+  <clipPath id="badge"><rect width="140" height="26" rx="6"/></clipPath>
+  <g clip-path="url(#badge)">
+    <rect width="140" height="26" fill="#15373e"/>
+    <rect x="70" width="70" height="26" fill="#126884"/>
+  </g>
+  <g font-family="Verdana,DejaVu Sans,sans-serif" text-anchor="middle" fill="#fff">
+    <text x="35" y="17" font-size="10" letter-spacing="1">ACESSO</text>
+    <text x="105" y="17.5" font-size="12" font-weight="bold">Passkey</text>
+  </g>
+</svg>
