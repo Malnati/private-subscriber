@@ -240,23 +240,67 @@ button:disabled {
   border-color: #73bfac;
 }
 
-body:has(#scan:not([hidden])) {
-  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+body:has(#navigation:not([hidden])) {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom));
 }
-html:has(#scan:not([hidden])) {
-  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+html:has(#navigation:not([hidden])) {
+  scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom));
 }
-#scan,
-#scan-panel {
+#navigation {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
+  inset: auto 0 0;
   z-index: 3;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: white;
+  border-top: 1px solid #d8e3df;
+  box-shadow: 0 -4px 20px #092e310c;
+}
+#navigation .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  min-height: 72px;
+}
+#navigation button:not(#scan) {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 7px 0;
+  background: transparent;
+  color: #4c6768;
+  font-size: 0.8rem;
+  max-width: 112px;
+}
+#navigation button[aria-current]:not(#scan) {
+  color: #00685b;
+  background: #e0f5ee;
+  border-radius: 16px;
+}
+#navigation button:disabled {
+  cursor: default;
+}
+#page-title:focus {
+  outline: none;
+}
+#provider-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#provider-list li {
+  padding: 12px;
+  border-radius: 10px;
+  color: #095c51;
+  background: #eaf4f1;
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 #scan {
   display: grid;
   place-items: center;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  transform: translateY(-24px);
   width: 62px;
   height: 62px;
   border-radius: 50%;
@@ -270,9 +314,13 @@ html:has(#scan:not([hidden])) {
   background: #094641;
 }
 #scan-panel {
-  bottom: calc(86px + env(safe-area-inset-bottom));
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(104px + env(safe-area-inset-bottom));
   max-height: calc(
-    100dvh - 110px - env(safe-area-inset-bottom) - env(safe-area-inset-top)
+    100dvh - 128px - env(safe-area-inset-bottom) - env(safe-area-inset-top)
   );
   overflow: auto;
   width: min(100% - 32px, 490px);
