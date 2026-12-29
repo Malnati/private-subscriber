@@ -106,7 +106,7 @@ curl -fsSI "$url/sw.js" | grep -Ei '^content-type:.*javascript'
 
 Depois, use um aparelho e um tópico de homologação.
 
-1. Abra o domínio em uma janela própria. Confira se o navegador registra `/sw.js` e se a tela **Vincular aparelho** aparece.
+1. Em um perfil de teste sem vínculo, bloqueie temporariamente a requisição a `/reader.json` nas ferramentas do navegador e recarregue a página. Confira se aparece um aviso de erro e se o formulário e o botão da câmera ficam ocultos. Desbloqueie a requisição, recarregue e confira se o navegador registra `/sw.js` e exibe **Vincular aparelho** com o botão **Ler QR Code**.
 2. Siga o [fluxo de vinculação](uso.md#vincular-o-aparelho). Compare os oito grupos do identificador antes da aprovação.
 3. Envie pelo serviço de origem uma mensagem sem dados sensíveis. Confira a lista, a autenticação, a leitura, a cópia e o resultado da exclusão.
 4. Se habilitou Web Push, confira em um aparelho real se o aviso chega sem o corpo da mensagem. Abra o aviso e confirme que a leitura exige a chave de acesso.
