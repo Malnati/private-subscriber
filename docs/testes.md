@@ -1,0 +1,45 @@
+[Private Subscriber](../README.md) / Testes unitários
+
+# Testar o leitor e o service worker
+
+Use Node.js 22.13 ou posterior da série 22, ou Node.js 24 ou posterior, com npm. Na raiz do repositório, execute `npm ci` para instalar as dependências de desenvolvimento. Os arquivos publicados continuam em `frontend/standalone/push/`.
+
+| Objetivo | Comando |
+| --- | --- |
+| Rodar a suíte | `npm test --silent` |
+| Rodar a suíte e medir a cobertura | `npm run --silent coverage` |
+
+Os comandos exibem um resumo final. Em caso de falha, confira o arquivo, a linha e o nome do cenário indicado. Corrija o problema e repita a execução. O processo retorna código diferente de zero se houver falhas ou se o relatório estiver indisponível.
+
+Abra `coverage/index.html` para inspecionar cada linha e cada condição. Para automação, leia `coverage/coverage-summary.json`. A medição inclui o código da aplicação em `admin.js` e `sw.js`. O arquivo `decoder.js` contém a biblioteca externa jsQR e fica fora da medição.
+
+## Como adicionar um cenário
+
+1. Reproduza o comportamento esperado em um teste que falhe antes da correção. Para cada fluxo de sucesso, cubra pelo menos dois casos de exceção.
+2. Use os mocks de [navegador](../tests/browser.js) ou de [service worker](../tests/worker.test.js). Controle respostas pendentes com promessas e avance o relógio simulado para verificar prazos.
+3. Confira tanto o resultado visível quanto os efeitos colaterais, inclusive as operações que devem ser impedidas. Corrija o leitor e repita a suíte com cobertura.
+
+O Vitest carrega o HTML real em JSDOM. A suíte simula rede, IndexedDB, WebAuthn, Web Crypto, câmera, decodificação de QR Code, área de transferência, notificações, caches e janelas. Os testes usam dados fictícios e dispensam um servidor, dispositivo ou credenciais.
+
+## Cenários exercitados
+
+| Fluxo | Exemplos de exceções |
+| --- | --- |
+| Inicialização e retomada | Origem divergente, iframe, transação indisponível e dispositivo inesperado |
+| Instalação | Diálogo cancelado ou indisponível |
+| Convite por câmera ou digitação | Permissão negada, tempo esgotado, código inválido e captura tardia |
+| Seleção do servidor | Endereço divergente, servidor não autorizado e gravação abortada |
+| Vinculação com passkey | Domínio incorreto, cancelamento, identificador divergente e erro de persistência |
+| Confirmação e atualização da caixa | Prova recusada, vínculo ausente e resposta obsoleta |
+| Agrupamento e validade | Tópico desconhecido, prazo ausente ou intervalo inválido |
+| Leitura e recibo de teste | Entrega vencida, resposta tardia, envelope inválido e falha de confirmação |
+| Cópia e ocultação | Acesso recusado, perda de foco e mudança de aba |
+| Exclusão | Token ausente, confirmação malformada e indisponibilidade da API |
+| Remoção do aparelho | Cancelamento, falha da assinatura e transação abortada |
+| Inscrição, renovação e cancelamento de avisos | Permissão negada, troca de chave recusada e falha de verificação |
+| Instalação e ativação do worker | Rejeição de instalação e falhas ao enumerar ou remover caches |
+| Recebimento e abertura de avisos | Payload inválido, falha de notificação, foco ou abertura de janela |
+
+A lista pode exibir apenas o modo de leitura quando faltam datas. Para abrir o conteúdo, a resposta de verificação precisa trazer `expires` em segundos inteiros no futuro. A aprovação exige `approved` booleano. Quando há token de exclusão, o cofre precisa responder com `ok` igual ao booleano `true` para o leitor confirmar a remoção.
+
+A suíte cobre o contrato do cliente. Para validar permissões do sistema, entrega real de push e compatibilidade com o servidor, siga o [roteiro de homologação](devops.md#verificar-o-deploy).

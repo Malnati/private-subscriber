@@ -47,6 +47,10 @@
 > [!IMPORTANT]
 > Para vincular aparelhos e ler mensagens, a mesma origem deve fornecer `/reader.json` e uma API compatível em `/vault/`. O backend e o terminal de administração são externos a este repositório.
 
+## Testes unitários
+
+Com Node.js 24, execute `npm ci` e `npm run --silent coverage` na raiz do projeto. Consulte o [guia de testes](docs/testes.md) para interpretar a cobertura e acrescentar cenários.
+
 ## Licença
 
 [MIT](LICENSE) para o projeto. O decodificador de QR Code inclui [jsQR 1.4.0](frontend/standalone/push/decoder.js), sob a licença Apache 2.0.
