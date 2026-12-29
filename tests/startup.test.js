@@ -4,11 +4,16 @@ import { browser, device, header, reject, server } from "./browser.js";
 it("inicia sem credenciais, cria a loja e registra o worker na raiz", async () => {
   const app = await browser();
   expect(app.fetch).toHaveBeenCalledExactlyOnceWith("/reader.json", {
-    credentials: "omit", cache: "no-store", redirect: "error",
+    credentials: "omit",
+    cache: "no-store",
+    redirect: "error",
   });
   expect(app.indexedDB.open).toHaveBeenCalledWith("cofre", 1);
   expect(app.indexedDB.db.createObjectStore).toHaveBeenCalledWith("local");
-  expect(app.navigator.serviceWorker.register).toHaveBeenCalledWith("/sw.js", { scope: "/", updateViaCache: "none" });
+  expect(app.navigator.serviceWorker.register).toHaveBeenCalledWith("/sw.js", {
+    scope: "/",
+    updateViaCache: "none",
+  });
   expect(app.get("pairing").hidden).toBe(false);
   expect(app.get("scan").hidden).toBe(false);
   expect(app.get("reader").hidden).toBe(true);
@@ -27,41 +32,67 @@ it.each([
   ["transação abortada", { dbFailure: "abort" }],
   ["transação indisponível", { dbFailure: "transaction" }],
   ["dispositivo divergente", { linked: true, newDevice: "outro" }],
-])("bloqueia a inicialização após falha de %s, inclusive ao voltar à página", async (_, options) => {
-  const app = await browser(options);
-  app.event(app.window, "pageshow");
-  await app.tick(5000);
-  expect(app.feedback()).toMatch(/Verifique a origem/);
-  expect(app.get("pairing").hidden).toBe(true);
-  expect(app.get("scan").hidden).toBe(true);
-  expect(app.requests("status")).toHaveLength(0);
-  expect(app.navigator.serviceWorker.register).not.toHaveBeenCalled();
-  if (options.dbFailure === "transaction") expect(app.indexedDB.db.close).toHaveBeenCalledOnce();
-});
+])(
+  "bloqueia a inicialização após falha de %s, inclusive ao voltar à página",
+  async (_, options) => {
+    const app = await browser(options);
+    app.event(app.window, "pageshow");
+    await app.tick(5000);
+    expect(app.feedback()).toMatch(/Verifique a origem/);
+    expect(app.get("pairing").hidden).toBe(true);
+    expect(app.get("scan").hidden).toBe(true);
+    expect(app.requests("status")).toHaveLength(0);
+    expect(app.navigator.serviceWorker.register).not.toHaveBeenCalled();
+    if (options.dbFailure === "transaction")
+      expect(app.indexedDB.db.close).toHaveBeenCalledOnce();
+  },
+);
 
 it("reutiliza o servidor anunciado sem enviar o cabeçalho para reader.json", async () => {
-  const app = await browser({ linked: true, newDevice: device.id, server, stored: { server } });
+  const app = await browser({
+    linked: true,
+    newDevice: device.id,
+    server,
+    stored: { server },
+  });
   expect(app.calls[0].init.headers).toBeUndefined();
   expect(app.window.sessionStorage.length).toBe(0);
   expect(app.requests("status")[0]).toMatchObject({
     body: { device: device.id },
-    init: { method: "POST", credentials: "omit", cache: "no-store", mode: "same-origin", redirect: "error",
-      referrerPolicy: "origin", headers: { [header]: server, "Content-Type": "application/json" } },
+    init: {
+      method: "POST",
+      credentials: "omit",
+      cache: "no-store",
+      mode: "same-origin",
+      redirect: "error",
+      referrerPolicy: "origin",
+      headers: { [header]: server, "Content-Type": "application/json" },
+    },
   });
 });
 
-it.each([undefined, "https://outro.example"])("interrompe o acesso se o servidor anunciado for %s", async address => {
-  const app = await browser({ linked: true, server: address, stored: { server } });
-  expect(app.feedback()).toMatch(/Confira o endereço/);
-  expect(app.calls).toHaveLength(1);
-  expect(app.get("reader").hidden).toBe(true);
-});
+it.each([undefined, "https://outro.example"])(
+  "interrompe o acesso se o servidor anunciado for %s",
+  async (address) => {
+    const app = await browser({
+      linked: true,
+      server: address,
+      stored: { server },
+    });
+    expect(app.feedback()).toMatch(/Confira o endereço/);
+    expect(app.calls).toHaveLength(1);
+    expect(app.get("reader").hidden).toBe(true);
+  },
+);
 
-it.each([{worker: false}, {register: vi.fn(reject)}])("mantém acesso à caixa sem worker %#", async options => {
-  const app = await browser({ ...options, linked: true });
-  expect(app.get("push-info").textContent).toMatch(/ler pela caixa/);
-  expect(app.row()).not.toBeNull();
-});
+it.each([{ worker: false }, { register: vi.fn(reject) }])(
+  "mantém acesso à caixa sem worker %#",
+  async (options) => {
+    const app = await browser({ ...options, linked: true });
+    expect(app.get("push-info").textContent).toMatch(/ler pela caixa/);
+    expect(app.row()).not.toBeNull();
+  },
+);
 
 it("oferece a instalação uma vez e orienta a abrir pelo ícone", async () => {
   const app = await browser();
@@ -79,17 +110,25 @@ it("oferece a instalação uma vez e orienta a abrir pelo ícone", async () => {
 it.each([
   [() => ({ outcome: "dismissed" }), /cancelada/],
   [reject, /indisponível/],
-])("orienta a instalação manual se o diálogo falhar %#", async (prompt, message) => {
-  const app = await browser();
-  app.event(app.window, "beforeinstallprompt", { prompt });
-  await app.click("install");
-  expect(app.get("install").hidden).toBe(true);
-  expect(app.feedback()).toMatch(message);
-  expect(app.feedback()).toMatch(/menu do navegador/);
-});
+])(
+  "orienta a instalação manual se o diálogo falhar %#",
+  async (prompt, message) => {
+    const app = await browser();
+    app.event(app.window, "beforeinstallprompt", { prompt });
+    await app.click("install");
+    expect(app.get("install").hidden).toBe(true);
+    expect(app.feedback()).toMatch(message);
+    expect(app.feedback()).toMatch(/menu do navegador/);
+  },
+);
 
-it.each([true, false])("ignora evento de instalação sem prompt ou em modo instalado %s", async standalone => {
-  const app = await browser({ standalone });
-  app.event(app.window, "beforeinstallprompt", { prompt: standalone ? vi.fn() : null });
-  expect(app.get("install").hidden).toBe(true);
-});
+it.each([true, false])(
+  "ignora evento de instalação sem prompt ou em modo instalado %s",
+  async (standalone) => {
+    const app = await browser({ standalone });
+    app.event(app.window, "beforeinstallprompt", {
+      prompt: standalone ? vi.fn() : null,
+    });
+    expect(app.get("install").hidden).toBe(true);
+  },
+);
