@@ -16,15 +16,21 @@ Abra pelo ícone com o sino verde. Dependendo da tela, o nome exibido pode ser *
 ## Navegar pelo menu inferior
 
 <p align="center">
-  <a href="imagens/providers.png"><img src="imagens/providers.png" width="40%" alt="Providers com o servidor e o identificador do aparelho"></a>
+  <a href="imagens/providers.png"><img src="imagens/providers.png" width="40%" alt="Providers com dois servidores e o identificador do vínculo selecionado"></a>
   <a href="imagens/caixa.png"><img src="imagens/caixa.png" width="40%" alt="Topics com a lista de tópicos, inclusive um sem mensagens"></a>
 </p>
 
-- **Providers** mostra o servidor cadastrado por link ou QR Code. Se você vinculou o aparelho diretamente pelo convite, aparece o servidor padrão informado pelo app. A instalação atual aceita um servidor por vez.
-- **Câmera** fica no centro da barra, nas duas telas. Use-a para ler o servidor ou o convite. Em um aparelho já vinculado, ler o QR do mesmo servidor abre Providers. Um novo convite não substitui a chave existente.
-- **Topics** mostra os tópicos autorizados após a aprovação, inclusive os que têm zero mensagens. Ao sair da lista ou abrir a câmera, o app oculta a mensagem aberta.
+- **Providers** lista os servidores cadastrados neste aparelho. O endereço marcado com ✓ indica de qual servidor são a chave e o identificador exibidos abaixo. Se você usava a versão anterior, seu vínculo continua disponível.
+- **Câmera** lê o endereço de um servidor autorizado ou o convite de vinculação. Ler novamente o QR de um servidor cadastrado seleciona o endereço e preserva a chave.
+- **Topics** reúne os tópicos de todos os servidores aprovados. Cada grupo mostra o endereço de origem e a quantidade de mensagens por tópico. Na imagem, os dois tópicos chamados `deploy` pertencem a servidores diferentes. O endereço também aparece ao abrir a mensagem.
 
-Ao abrir o app pela primeira vez, você verá **Providers**. Depois de vincular o aparelho, o app abre em **Topics**.
+## Adicionar outro servidor
+
+1. Toque na câmera central e leia o QR Code público fornecido pelo operador do novo servidor. Confira o endereço em **Providers**.
+2. Com o novo endereço selecionado, leia o convite do terminal desse servidor. Siga as instruções de [vinculação](#vincular-o-aparelho) e peça a aprovação do novo identificador.
+3. Abra **Topics**. Não é preciso trocar de servidor para consultar as caixas. Se um deles ficar indisponível, os demais continuam acessíveis e o app repete a consulta automaticamente.
+
+Trocar a seleção em **Providers** limpa o convite em digitação. Sair de **Topics** ou abrir a câmera oculta a mensagem aberta. Se o app recusar um QR, confira o endereço e peça ao operador que verifique se o servidor está autorizado nesta instalação.
 
 ## Vincular o aparelho
 
@@ -65,13 +71,13 @@ Para abrir, toque na linha da mensagem e confirme sua identidade. Para **copiar*
 
 ## Avisos
 
-A seção **Avisos** mostra se o aparelho pode receber notificações. Autorize quando o sistema pedir. A notificação diz que há nova atividade, sem incluir o corpo da mensagem. Toque nela para abrir a caixa.
+A seção **Avisos** informa o estado das notificações do servidor padrão. As caixas adicionais são atualizadas enquanto o aplicativo está aberto. Autorize quando o sistema pedir. A notificação diz que há nova atividade, sem incluir o corpo da mensagem. Toque nela para abrir a caixa.
 
 Se preferir, recuse a permissão e consulte o app manualmente. No iPhone, abra o aplicativo pelo ícone da tela de início. Se mudar de ideia, ajuste a permissão nas configurações do aparelho e reabra o app.
 
 ## Trocar ou perder o aparelho
 
-- **Com o aparelho em mãos**, peça primeiro a revogação do identificador no terminal. Depois, abra **Providers**, toque em **Remover deste aparelho** e confirme. Para trocar de aparelho, faça uma nova vinculação no destino.
+- **Com o aparelho em mãos**, peça primeiro a revogação do identificador no terminal. Depois, abra **Providers**, selecione o endereço correto, toque em **Remover deste aparelho** e confirme. A remoção afeta apenas o servidor selecionado. Para trocar de aparelho, faça uma nova vinculação no destino.
 - **Se perdeu o aparelho**, solicite a revogação imediatamente ao administrador. A remoção local da chave e a revogação no servidor são operações distintas.
 
 ## Problemas frequentes

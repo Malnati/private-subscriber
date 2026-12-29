@@ -65,6 +65,7 @@ function storage(entries, failure) {
     get: vi.fn((key) => ({ result: data.get(key) })),
     add: vi.fn((value, key) => data.set(key, value)),
     put: vi.fn((value, key) => data.set(key, value)),
+    delete: vi.fn((key) => ({ result: data.delete(key) })),
     clear: vi.fn(() => ({ result: data.clear() })),
   };
   const db = {
@@ -230,10 +231,15 @@ export async function browser(options = {}) {
     const name = path.replace(/^\/(vault\/)?/, "");
     const body = init.body && JSON.parse(init.body);
     calls.push({ name, body, init });
-    const result = await routes[name](body);
+    const result = await routes[name](body, init.headers?.[header]);
     return {
       ok: result !== null,
-      headers: new Headers(options.server ? { [header]: options.server } : {}),
+      headers: new Headers({
+        ...(options.server && { [header]: options.server }),
+        ...(options.providers && {
+          [header + "s"]: options.providers.join(","),
+        }),
+      }),
       json: async () => result,
     };
   });

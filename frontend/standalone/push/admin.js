@@ -16,7 +16,7 @@ function deliveryLabel({ created, expires, once }) {
   return (once ? "Leitura única · " : "Disponível por ") + duration;
 }
 
-function ce(e, t, o, n) {
+function renderDeliveries(e, provider, o, n) {
   let i = e.ownerDocument,
     r,
     u = new Intl.DateTimeFormat("pt-BR", {
@@ -55,22 +55,19 @@ function ce(e, t, o, n) {
         ((L.querySelector("small").textContent = U),
           q.setAttribute(
             "aria-label",
-            ["Abrir mensagem", m, O.textContent, U].join(", "),
+            ["Abrir mensagem", m, O.textContent, U, provider.address].join(
+              ", ",
+            ),
           ),
           (q.onclick = () => n(q, k.id)),
           H.append(L));
       }
       (w.length && c.append(H), y.append(c));
     }
-    ((t.textContent = !f.size
-      ? "Nenhum tópico disponível. Nenhuma mensagem na caixa. Confira o cadastro com o administrador."
-      : S === 0
-        ? "Nenhuma mensagem dispon\xEDvel"
-        : S === 1
-          ? "1 mensagem"
-          : S + " mensagens"),
-      e.replaceChildren(y),
-      (r = T));
+    provider.count = S;
+    provider.hasTopics = f.size > 0;
+    e.replaceChildren(y);
+    r = T;
   };
 }
 function de(e, t, o = () => import("./decoder.js")) {
@@ -319,7 +316,9 @@ function me(e, t, o, n) {
 var a = (e) => document.getElementById(e),
   P,
   C = fe(a("message"), a("inbox"), window, () => {
-    ((P = null), a("copy-result") && (a("copy-result").textContent = ""));
+    ((P = null),
+      (a("message-provider").textContent = ""),
+      a("copy-result") && (a("copy-result").textContent = ""));
   }),
   l = (message, error = false, section = null) => {
     temporaryNotice = false;
@@ -329,25 +328,24 @@ var a = (e) => document.getElementById(e),
     feedback.classList.toggle("error", error);
     feedback.hidden = !!section && section !== page;
   },
-  x = !1,
   W,
-  E,
   D = !1,
   K = !1,
-  _ = !1,
-  te =
-    a("deliveries") &&
-    ce(a("deliveries"), a("message-count"), a("message-row"), (e, t) =>
-      ye(e, () => Y("read", { id: t }), be),
-    ),
   d,
-  s,
+  primary,
+  selected,
   A = !1,
   R,
   ve,
   Ae = typeof window.PublicKeyCredential < "u" && window.isSecureContext,
   he = /^[A-Za-z0-9_-]{32}$/;
-function oe(operation, value) {
+const serverHeader = "X-Private-Topic-Server";
+const providers = new Map();
+
+// Keep the original keys for existing installations. Additional origins each
+// have an independent registration and a non-exportable device key.
+function storage(provider, operation, value) {
+  const suffix = provider === primary ? "" : ":" + provider.address;
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(d.storage, 1);
     request.onupgradeneeded = () => request.result.createObjectStore("local");
@@ -358,14 +356,16 @@ function oe(operation, value) {
         const mode = operation === "load" ? "readonly" : "readwrite";
         const transaction = db.transaction("local", mode);
         const store = transaction.objectStore("local");
-        const result =
-          operation === "load"
-            ? store.get(value ?? "device")
-            : operation === "server"
-              ? store.put(value, "server")
-              : operation === "add"
-                ? store.add(value, "device")
-                : store.clear();
+        let result;
+        if (operation === "load") result = store.get(value + suffix);
+        else if (operation === "server")
+          result = store.put(provider.address, "server" + suffix);
+        else if (operation === "add")
+          result = store.add(value, "device" + suffix);
+        else if (operation === "remove") {
+          store.delete("server" + suffix);
+          result = store.delete("device" + suffix);
+        } else throw Error();
         transaction.oncomplete = () => resolve(result.result);
         transaction.onabort = () => reject(transaction.error);
       } catch (error) {
@@ -376,8 +376,8 @@ function oe(operation, value) {
     };
   });
 }
-async function I(e, t) {
-  let o = await fetch("/vault/" + e, {
+async function request(provider, action, payload) {
+  const response = await fetch("/vault/" + action, {
     method: "POST",
     credentials: "omit",
     mode: "same-origin",
@@ -386,13 +386,13 @@ async function I(e, t) {
     referrerPolicy: "origin",
     headers: {
       "Content-Type": "application/json",
-      ...(selectedServer ? { [serverHeader]: selectedServer } : {}),
+      ...(provider.registered ? { [serverHeader]: provider.address } : {}),
     },
-    body: JSON.stringify(t),
+    body: JSON.stringify(payload),
     signal: window.AbortSignal.timeout(16e3),
   });
-  if (!o.ok) throw Error();
-  return o.json();
+  if (!response.ok) throw Error();
+  return response.json();
 }
 let page, feedbackPage, temporaryNotice;
 
@@ -403,17 +403,87 @@ function showTemporaryNotice(message) {
 
 let navigationVersion = 0;
 
+function createProvider(address) {
+  const provider = { address, approved: false, count: 0 };
+  provider.api = (action, body) => request(provider, action, body);
+  providers.set(address, provider);
+  return provider;
+}
+
+function addGroup(provider) {
+  const group = document.createElement("article");
+  group.dataset.provider = provider.address;
+  const heading = document.createElement("h2");
+  heading.textContent = provider.address;
+  const note = document.createElement("p");
+  const rows = document.createElement("div");
+  group.append(heading, note, rows);
+  a("deliveries").append(group);
+  provider.group = group;
+  provider.note = note;
+  provider.render = renderDeliveries(
+    rows,
+    provider,
+    a("message-row"),
+    (button, id) => ye(button, () => Y("read", { id }, provider), be),
+  );
+}
+
+function registered() {
+  return [...providers.values()].filter(
+    (provider) => provider.registered || provider.device,
+  );
+}
+
+function selectProvider(provider) {
+  if (A) return;
+  if (selected !== provider) {
+    ae();
+    selected = provider;
+  }
+  showPage("providers", page !== "providers");
+  if (!provider.device) serverNotice();
+  else if (provider.failed)
+    l(
+      "Confira a conexão. A consulta será repetida automaticamente.",
+      true,
+      "providers",
+    );
+  else if (provider.missing)
+    l(
+      "Vínculo ausente. Remova a chave local antes de repetir o pareamento.",
+      true,
+      "providers",
+    );
+  else if (!provider.approved)
+    l(
+      "Aguarde a confirmação e confira o identificador no terminal deste servidor.",
+      false,
+      "providers",
+    );
+  else
+    l(
+      "Servidor já vinculado. Consulte as mensagens em Topics.",
+      false,
+      "providers",
+    );
+}
+
 function renderProvider() {
-  // A device paired without a public QR uses the server announced by the reader.
-  const address = selectedServer || (s && availableServer);
   const list = a("provider-list");
   list.replaceChildren();
-  a("provider-empty").hidden = !!address;
-  if (address) {
+  for (const provider of registered()) {
     const row = document.createElement("li");
-    row.textContent = address;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = provider.address;
+    button.setAttribute("aria-pressed", String(provider === selected));
+    button.onclick = () => selectProvider(provider);
+    row.append(button);
     list.append(row);
+    if (!provider.group) addGroup(provider);
   }
+  a("provider-empty").hidden = !!list.children.length;
 }
 
 function showPage(name, focus = true) {
@@ -432,10 +502,10 @@ function showPage(name, focus = true) {
   a("page-title").textContent = page === "providers" ? "Providers" : "Topics";
   a("page-description").textContent =
     page === "providers"
-      ? "Confira o servidor e o vínculo deste aparelho."
+      ? "Leia o QR Code de um servidor para adicioná-lo. Toque no endereço para gerenciar o vínculo."
       : "Cada leitura exige sua chave de acesso. O conteúdo desaparece ao sair ou após 30 segundos.";
   renderProvider();
-  $();
+  renderState();
   if (focus) {
     a("page-title").focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
@@ -446,103 +516,165 @@ for (const name of ["providers", "topics"]) {
   a(name + "-tab").onclick = () => showPage(name);
 }
 
-function $() {
-  const providers = page === "providers";
-  a("pairing").hidden = !providers || !!s;
-  a("reader").hidden = !s || !x;
-  a("topics-note").hidden = !!s && x;
-  a("topics-note").textContent = !s
+function renderState() {
+  const onProviders = page === "providers";
+  const all = registered();
+  const ready = all.filter((provider) => provider.approved);
+  const total = ready.reduce((count, p) => count + p.count, 0);
+  a("message-count").textContent = !ready.some((p) => p.hasTopics)
+    ? "Nenhum tópico disponível. Nenhuma mensagem na caixa. Confira o cadastro com o administrador."
+    : total === 0
+      ? "Nenhuma mensagem disponível"
+      : total === 1
+        ? "1 mensagem"
+        : total + " mensagens";
+  a("pairing").hidden = !onProviders || !!selected.device;
+  a("pair-provider").textContent = selected.address;
+  a("pair-provider").hidden = !selected.registered;
+  a("reader").hidden = !ready.length;
+  a("topics-note").hidden = !!ready.length;
+  a("topics-note").textContent = !all.some((p) => p.device)
     ? "Vincule o aparelho em Providers para consultar os tópicos."
-    : "Os tópicos aparecem após a confirmação do vínculo pelo servidor.";
-  a("settings").hidden = providers || !s || !x;
-  a("identity").hidden = !s || (!providers && x);
-  a("approval-hint").hidden = x;
-  if (!s) a("device").textContent = "";
+    : "Os tópicos aparecem após a confirmação do vínculo pelo servidor. Confira cada servidor em Providers.";
+  a("settings").hidden = onProviders || !primary.approved;
+  a("identity").hidden =
+    !selected.device || (!onProviders && selected.approved);
+  a("identity-provider").textContent = selected.address;
+  a("approval-hint").hidden = selected.approved || !selected.confirmed;
+  a("device").textContent =
+    selected.device && selected.confirmed
+      ? selected.device.id.match(/.{4}/g).join(" ")
+      : "";
+  for (const provider of all) {
+    provider.note.textContent = !provider.device
+      ? "Selecione este servidor em Providers e vincule o aparelho."
+      : provider.failed
+        ? "Confira a conexão. A consulta será repetida automaticamente."
+        : provider.missing
+          ? "Vínculo ausente. Confira o aparelho em Providers."
+          : !provider.approved
+            ? "Aguardando a aprovação do vínculo."
+            : !provider.hasTopics
+              ? "Nenhum tópico disponível."
+              : "";
+    provider.note.hidden = !provider.note.textContent;
+  }
 }
 
-async function Ie(e) {
-  let t = s;
-  if (!t || !d.rpId || document.hidden) return;
-  let o = await I("status", { device: t.id });
-  if (s !== t || document.hidden || e !== E) return;
-  if (o.missing) {
-    a("device").textContent = "";
-    ((x = !1),
-      $(),
-      te(),
-      (D = !1),
-      C.hide(),
-      l(
-        "[AVISO] V\xEDnculo ausente ou vencido. Remova a chave local antes de repetir o pareamento.",
-        !0,
-      ));
-    return;
-  }
-  let n = JSON.parse(await B(t.key, o.envelope));
-  if (s !== t || document.hidden || e !== E) return;
-  if (x && n.approved !== true) {
-    x = false;
-    D = false;
-    C.hide();
-    te();
-    $();
-  }
-  if (typeof n.approved !== "boolean") throw Error();
-  if (
-    (!n.approved &&
-      n.proof &&
-      (await I("confirm", { device: t.id, proof: n.proof })),
-    !(s !== t || document.hidden || e !== E))
-  ) {
-    if (
-      ((!x || _) &&
-        n.approved &&
-        l(
-          "\u{1F510} Toque em uma mensagem e confirme sua identidade para ler.",
-          false,
-          "topics",
-        ),
-      (_ = !1),
-      (x = n.approved),
-      $(),
-      (a("device").textContent = t.id.match(/.{4}/g).join(" ")),
-      !x)
-    ) {
-      l(
-        "\u{1F511} Chave persistida. Confira os oito grupos e aprove no terminal em at\xE9 cinco minutos.",
+function unavailable(provider) {
+  provider.approved = false;
+  provider.confirmed = false;
+  provider.render();
+  if (provider === primary) D = false;
+  if (P?.provider === provider) C.hide();
+  renderState();
+}
+
+async function poll(provider) {
+  const device = provider.device;
+  if (!device || document.hidden || provider.pending) return;
+  const ticket = {};
+  provider.pending = ticket;
+  const current = () =>
+    !document.hidden &&
+    provider.pending === ticket &&
+    provider.device === device;
+  const report = (message, error = false) => {
+    if (registered().length === 1 || provider === selected)
+      l(message, error, registered().length === 1 ? null : "providers");
+  };
+  try {
+    const result = await provider.api("status", { device: device.id });
+    if (!current()) return;
+    if (result.missing) {
+      provider.missing = true;
+      provider.failed = false;
+      unavailable(provider);
+      report(
+        "[AVISO] Vínculo ausente ou vencido. Remova a chave local antes de repetir o pareamento.",
+        true,
       );
       return;
     }
-    (te(n.topics, n.items), re());
+    const state = JSON.parse(await B(device.key, result.envelope));
+    if (!current()) return;
+    provider.missing = false;
+    if (typeof state.approved !== "boolean") throw Error();
+    if (!state.approved) {
+      if (provider.approved || state.proof) unavailable(provider);
+      if (state.proof)
+        await provider.api("confirm", {
+          device: device.id,
+          proof: state.proof,
+        });
+      if (!current()) return;
+      provider.failed = false;
+      report(
+        "🔑 Chave persistida. Confira os oito grupos e aprove no terminal em até cinco minutos.",
+      );
+    } else {
+      const { topics = [], items = [] } = state;
+      if (
+        !Array.isArray(topics) ||
+        !Array.isArray(items) ||
+        topics.some((name) => typeof name !== "string")
+      )
+        throw Error();
+      provider.render(topics, items);
+      if (!provider.approved || provider.failed) {
+        if (registered().length === 1)
+          l(
+            "🔐 Toque em uma mensagem e confirme sua identidade para ler.",
+            false,
+            "topics",
+          );
+        else if (provider === selected && page === "providers")
+          report("Vínculo aprovado. Consulte as mensagens em Topics.");
+      }
+      provider.approved = true;
+      provider.failed = false;
+      if (provider === primary) void re();
+    }
+    provider.confirmed = true;
+    renderState();
+  } catch {
+    if (!current()) return;
+    const firstFailure = !provider.failed;
+    provider.failed = true;
+    unavailable(provider);
+    if (firstFailure)
+      report(
+        "[AVISO] Caixa indisponível. Confira a conexão e aguarde a atualização. A chave foi mantida.",
+        true,
+      );
+  } finally {
+    if (provider.pending === ticket) provider.pending = null;
   }
 }
-async function Z() {
-  if (!s || document.hidden || E) return;
-  let e = {};
-  E = e;
-  try {
-    await Ie(e);
-  } catch {
-    e === E &&
-      !_ &&
-      ((_ = !0),
-      l(
-        "[AVISO] Caixa indispon\xEDvel. Confira a conex\xE3o e aguarde a atualiza\xE7\xE3o. A chave foi mantida.",
-        !0,
-      ));
-  } finally {
-    e === E && (E = null);
-  }
+
+function refresh(provider) {
+  provider.pending = null;
+  void poll(provider);
 }
 function ge() {
-  (window.clearInterval(W), (W = null), (E = null));
+  window.clearInterval(W);
+  W = null;
+  for (const provider of providers.values()) provider.pending = null;
 }
 function ne() {
-  !d?.rpId ||
-    !s ||
+  if (
+    !page ||
+    !d?.rpId ||
     document.hidden ||
     W ||
-    ((W = window.setInterval(Z, 5e3)), Z());
+    !registered().some((p) => p.device)
+  )
+    return;
+  const update = () => {
+    for (const provider of registered()) void poll(provider);
+  };
+  W = window.setInterval(update, 5000);
+  update();
 }
 function we() {
   (ae(), ge(), document.removeEventListener("click", ie), !K && !A && (D = !1));
@@ -589,12 +721,14 @@ function F() {
 Q(
   "pair",
   async () => {
-    let e = a("code").value.trim();
-    if (((a("code").value = ""), !he.test(e) || s)) throw Error();
+    const provider = selected;
+    const e = a("code").value.trim();
+    a("code").value = "";
+    if (!he.test(e) || provider.device) throw Error();
     let { publicKey: t, privateKey: o } = await ue(),
       n = j(await crypto.subtle.exportKey("spki", t)),
       i = await ee(
-        I,
+        provider.api,
         navigator.credentials,
         "pair",
         o,
@@ -602,17 +736,20 @@ Q(
         F,
         d.rpId,
       );
-    (await oe("add", { id: i.device, key: o }),
+    (await storage(provider, "add", { id: i.device, key: o }),
+      window.sessionStorage.setItem("new-provider", provider.address),
       window.sessionStorage.setItem("new-device", i.device),
       location.reload());
   },
   "Confira a conex\xE3o e a chave de acesso. Solicite outro c\xF3digo pelo terminal privado e repita em 60 segundos.",
 );
-async function Y(e, t = {}) {
+async function Y(e, t = {}, provider = primary) {
+  const s = provider.device;
+  if (!s || !provider.approved) throw Error();
   const startedOn = navigationVersion;
   let o,
     n = await ee(
-      I,
+      provider.api,
       navigator.credentials,
       e,
       s.key,
@@ -620,7 +757,12 @@ async function Y(e, t = {}) {
       () => {
         F();
         // Do not verify a one-time read after leaving the list during WebAuthn.
-        if (e === "read" && startedOn !== navigationVersion) throw Error();
+        if (
+          !provider.approved ||
+          provider.device !== s ||
+          (e === "read" && startedOn !== navigationVersion)
+        )
+          throw Error();
         o = C.version();
       },
       d.rpId,
@@ -631,7 +773,8 @@ async function Y(e, t = {}) {
       F();
       if (
         d.rpId &&
-        (!x ||
+        (!provider.approved ||
+          provider.device !== s ||
           !Number.isSafeInteger(n.expires) ||
           Date.now() >= n.expires * 1000)
       )
@@ -639,12 +782,16 @@ async function Y(e, t = {}) {
       let r = d.rpId && n.test ? JSON.parse(i) : null;
       (C.show(r ? r.message.replace(/^\[LOG\]/, "\u2705") : i, o),
         d.rpId
-          ? ((P = { device: s.id, id: t.id, token: n.deletion }),
+          ? ((P = { provider, device: s.id, id: t.id, token: n.deletion }),
+            (a("message-provider").textContent = provider.address),
             a("inbox").scrollIntoView({ block: "nearest" }),
-            (E = null),
-            Z(),
+            refresh(provider),
             r &&
-              (await I("ack", { device: s.id, id: t.id, receipt: r.receipt })),
+              (await provider.api("ack", {
+                device: s.id,
+                id: t.id,
+                receipt: r.receipt,
+              })),
             C.version() === o &&
               showTemporaryNotice(
                 "\u{1F4E9} Entrega aberta. Voc\xEA pode copiar ou excluir a mensagem.",
@@ -656,14 +803,14 @@ async function Y(e, t = {}) {
       l(
         "\u{1F4ED} Nenhuma entrega dispon\xEDvel. Confira o envio no terminal e solicite outra se o prazo expirou.",
       );
-    await X();
+    if (provider === primary) await X();
   } else if (n.ok !== !0) throw Error();
 }
 var be =
   "Confira a aprova\xE7\xE3o e a conex\xE3o. Se o resgate j\xE1 foi consumido, solicite outro no terminal privado.";
 Q("read", () => Y("read"), be);
 async function Ce() {
-  let { key: e } = await I("config", {}),
+  let { key: e } = await primary.api("config", {}),
     t = R.pushManager,
     o = await t.getSubscription(),
     n = V(e);
@@ -675,7 +822,8 @@ async function Ce() {
     o || (await t.subscribe({ userVisibleOnly: !0, applicationServerKey: n }));
   try {
     let { endpoint: r, keys: u } = i.toJSON();
-    if (d.rpId && (!x || document.hidden || !s)) throw Error();
+    if (d.rpId && (!primary.approved || document.hidden || !primary.device))
+      throw Error();
     await Y("subscribe", {
       subscription: { endpoint: r, auth: u.auth, p256dh: u.p256dh },
     });
@@ -688,14 +836,23 @@ function N(e) {
 }
 function ie(e) {
   !e.isTrusted ||
-    !x ||
+    !primary.approved ||
     document.hidden ||
     A ||
     K ||
     (document.removeEventListener("click", ie), (D = !1), re(!0));
 }
 async function re(e = !1) {
-  if (!(!d.rpId || !s || !x || !R || document.hidden || D || K || A)) {
+  if (!(
+    !d.rpId ||
+    !primary.device ||
+    !primary.approved ||
+    !R ||
+    document.hidden ||
+    D ||
+    K ||
+    A
+  )) {
     if (((D = !0), !R.pushManager || !window.Notification)) {
       N(
         "\u{1F515} Avisos indispon\xEDveis neste navegador. Voc\xEA pode ler pela caixa.",
@@ -715,7 +872,7 @@ async function re(e = !1) {
         );
         return;
       }
-      if (A || document.hidden || !x || !s) {
+      if (A || document.hidden || !primary.approved || !primary.device) {
         D = !1;
         return;
       }
@@ -732,7 +889,7 @@ async function re(e = !1) {
     } finally {
       (!e &&
         Notification.permission === "default" &&
-        x &&
+        primary.approved &&
         !document.hidden &&
         document.addEventListener("click", ie),
         (K = !1));
@@ -770,25 +927,41 @@ Q(
   async () => {
     if (
       !window.confirm(
-        "[AVISO] A chave local ser\xE1 apagada. Revogue primeiro o identificador pelo terminal. Confirme para continuar.",
+        "[AVISO] A chave local de " +
+          selected.address +
+          " será apagada. Revogue primeiro o identificador no terminal desse servidor. Confirme para continuar.",
       )
     ) {
       l("\u{1F511} Chave mantida. Revogue o aparelho antes de remov\xEA-la.");
       return;
     }
-    let e = await R?.pushManager?.getSubscription();
-    (e && (await e.unsubscribe()),
-      await oe("clear"),
-      (selectedServer = null),
-      await X(),
-      d.rpId && ((x = !1), te(), ge()),
-      (s = null),
-      showPage("providers"),
-      l(
-        "\u{1F511} Chave local apagada. Confira a revoga\xE7\xE3o pelo terminal antes de cadastrar outro aparelho.",
-      ));
+    const provider = selected;
+    if (provider === primary) {
+      const existing = await R?.pushManager?.getSubscription();
+      if (existing) await existing.unsubscribe();
+    }
+    await storage(provider, "remove");
+    provider.pending = null;
+    provider.group.remove();
+    provider.group = null;
+    provider.device = null;
+    provider.registered = false;
+    provider.approved = false;
+    provider.confirmed = false;
+    provider.failed = false;
+    provider.missing = false;
+    if (provider === primary) {
+      D = false;
+      await X();
+    }
+    if (!registered().some((p) => p.device)) ge();
+    selected = registered()[0] ?? primary;
+    showPage("providers");
+    l(
+      "🔑 Chave local apagada. Confira a revogação pelo terminal antes de cadastrar outro aparelho.",
+    );
   },
-  "Revogue o identificador pelo terminal e limpe os dados deste site.",
+  "Revogue o identificador pelo terminal e tente remover somente este servidor novamente.",
 );
 a("copy-message") &&
   (a("copy-message").onclick = async () => {
@@ -806,7 +979,9 @@ a("copy-message") &&
   });
 a("clear").onclick = async () => {
   let e = P;
-  if ((C.hide(), X(), !d.rpId)) {
+  C.hide();
+  if (e?.provider === primary) void X();
+  if (!d.rpId) {
     l(
       "\u{1F9F9} Conte\xFAdo apagado. Confirme sua identidade para ler outra entrega.",
     );
@@ -815,7 +990,11 @@ a("clear").onclick = async () => {
   if (!e) return;
   let t = C.version();
   try {
-    if (e.token !== null && (!e.token || (await I("delete", e)).ok !== true))
+    const { provider, ...payload } = e;
+    if (
+      e.token !== null &&
+      (!e.token || (await provider.api("delete", payload)).ok !== true)
+    )
       throw Error();
     t === C.version() && l("\u{1F5D1}\uFE0F Mensagem exclu\xEDda.");
   } catch {
@@ -825,7 +1004,7 @@ a("clear").onclick = async () => {
         !0,
       );
   } finally {
-    ((E = null), Z());
+    refresh(e.provider);
   }
 };
 window.addEventListener("pagehide", we);
@@ -838,28 +1017,43 @@ function xe() {
   (window.clearTimeout(ve), (ve = window.setTimeout(ae, 6e4)));
 }
 a("code").oninput = xe;
-const serverHeader = "X-Private-Topic-Server";
-const topicServer = "https://private-topic.aneety.com";
-const providerQuery = "?provider=" + topicServer + "/";
-let availableServer, selectedServer;
+const legacyServer = "https://private-topic.aneety.com";
 
 function serverNotice() {
   l(
     "Servidor configurado: " +
-      selectedServer +
+      selected.address +
       ". Leia o convite do terminal para vincular o aparelho.",
     false,
     "providers",
   );
 }
 
-async function saveServer() {
+function matchProvider(data) {
+  for (const provider of providers.values()) {
+    if (!provider.authorized) continue;
+    for (const address of [provider.address, provider.address + "/"]) {
+      if (
+        data === address ||
+        data === location.origin + "/?provider=" + address
+      )
+        return provider;
+    }
+  }
+}
+
+async function saveServer(provider) {
+  if (provider.registered || provider.device) {
+    selectProvider(provider);
+    return;
+  }
   A = true;
   a("pair").disabled = a("scan").disabled = true;
   try {
-    await oe("server", topicServer);
-    selectedServer = topicServer;
-    renderProvider();
+    await storage(provider, "server");
+    provider.registered = true;
+    selected = provider;
+    showPage("providers", page !== undefined && page !== "providers");
     serverNotice();
   } catch {
     l(
@@ -872,36 +1066,26 @@ async function saveServer() {
   }
 }
 
-de(document, (e) => {
-  if (
-    !A &&
-    availableServer === topicServer &&
-    (e === topicServer || e === location.origin + "/" + providerQuery)
-  ) {
-    showPage("providers", page !== "providers");
-    if (s)
-      l(
-        "Servidor já vinculado. Consulte as mensagens em Topics.",
-        false,
-        "providers",
-      );
-    else void saveServer();
+de(document, (value) => {
+  const provider = matchProvider(value);
+  if (provider && !A) {
+    void saveServer(provider);
     return true;
   }
-  return he.test(e)
-    ? s || A
-      ? (l(
-          "[AVISO] Verifique o aparelho j\xE1 cadastrado e revogue a chave antiga antes de cadastrar outra.",
-        ),
-        !0)
-      : (showPage("providers", page !== "providers"),
-        (a("code").value = e),
-        xe(),
-        showTemporaryNotice(
-          "\u2705 C\xF3digo lido. Toque em Criar chave de acesso antes do vencimento.",
-        ),
-        !0)
-    : !1;
+  if (!he.test(value)) return false;
+  if (selected.device || A) {
+    l(
+      "[AVISO] Para substituir o aparelho já cadastrado, revogue a chave antiga no terminal. Para outro servidor, leia o QR Code do servidor e selecione-o em Providers.",
+    );
+  } else {
+    showPage("providers", page !== "providers");
+    a("code").value = value;
+    xe();
+    showTemporaryNotice(
+      "✅ Código lido. Toque em Criar chave de acesso antes do vencimento.",
+    );
+  }
+  return true;
 });
 a("scan").addEventListener("click", () => {
   navigationVersion++;
@@ -926,45 +1110,62 @@ async function ke() {
     d.rpId !== location.hostname
   )
     throw Error();
-  availableServer = e.headers.get(serverHeader);
-  selectedServer = await oe("load", "server");
-  if (selectedServer && selectedServer !== availableServer) {
+  const announced = e.headers.get(serverHeader);
+  const catalog = e.headers.get(serverHeader + "s");
+  const addresses = catalog
+    ? catalog.split(",").map((address) => address.trim())
+    : [];
+  primary = createProvider(announced || location.origin);
+  primary.authorized = announced === legacyServer;
+  for (const address of addresses) {
+    if (
+      !address.startsWith("https://") ||
+      !URL.canParse(address) ||
+      new URL(address).origin !== address
+    )
+      continue;
+    const provider = providers.get(address) ?? createProvider(address);
+    provider.authorized = true;
+  }
+  const saved = await storage(primary, "load", "server");
+  if (saved && saved !== announced) {
     l(
       "O servidor configurado não corresponde ao servidor do aplicativo. Confira o endereço com o operador.",
       true,
     );
     return;
   }
-  const storedDevice = await oe("load");
-  if (d.rpId) {
-    const expected = window.sessionStorage.getItem("new-device");
-    window.sessionStorage.removeItem("new-device");
-    if (expected && storedDevice?.id !== expected) throw Error();
-  }
-  s = storedDevice;
-  if (!s) {
-    if (selectedServer) serverNotice();
-    else if (location.search === providerQuery) {
-      if (availableServer === topicServer) await saveServer();
-      else l("Servidor indisponível. Confira o endereço com o operador.", true);
+  primary.registered = !!saved;
+  for (const provider of providers.values()) {
+    if (provider !== primary) {
+      provider.registered =
+        (await storage(provider, "load", "server")) === provider.address;
+      if (!provider.registered) continue;
     }
+    provider.device = await storage(provider, "load", "device");
   }
-  if (!d.rpId && s && window.sessionStorage.getItem("new-device") === s.id) {
-    let t = await I("status", { device: s.id }),
-      o = JSON.parse(await B(s.key, t.envelope));
-    (o.proof && (await I("confirm", { device: s.id, proof: o.proof })),
-      window.sessionStorage.removeItem("new-device"),
-      l(
-        "\u{1F511} Chave persistida. Confira o identificador no terminal em at\xE9 cinco minutos.",
-      ));
-  }
-  if (d.rpId) {
-    (window.localStorage.clear(),
-      window.sessionStorage.clear(),
-      window.history.replaceState(null, "", "/"),
-      ne());
-  }
-  showPage(s ? "topics" : "providers", false);
+  const expected = window.sessionStorage.getItem("new-device");
+  const address = window.sessionStorage.getItem("new-provider");
+  selected = expected
+    ? providers.get(address || primary.address)
+    : (registered().find((provider) => provider.device) ??
+      registered()[0] ??
+      primary);
+  if (expected && selected?.device?.id !== expected) throw Error();
+  const link = matchProvider(location.origin + "/" + location.search);
+  if (link && !link.device && !expected) await saveServer(link);
+  else if (!selected.device && selected.registered) serverNotice();
+  else if (
+    !selected.device &&
+    location.search === "?provider=" + legacyServer + "/" &&
+    !link
+  )
+    l("Servidor indisponível. Confira o endereço com o operador.", true);
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
+  showPage(selected.device ? "topics" : "providers", false);
+  ne();
   a("navigation").hidden = a("scan").hidden = false;
   if (
     (d.rpId &&
@@ -983,17 +1184,7 @@ async function ke() {
       N("\u{1F515} Avisos indispon\xEDveis. Voc\xEA pode ler pela caixa.");
       return;
     }
-    if (d.rpId) return re();
-    try {
-      let { key: t } = await I("config", {});
-      t === null &&
-        ((a("subscribe").hidden = a("unsubscribe").hidden = !0),
-        (a("push-info").textContent =
-          "\u2139\uFE0F Instala\xE7\xE3o sem avisos em segundo plano. Use o bot\xE3o de leitura para consultar entregas."));
-    } catch {
-      a("push-info").textContent =
-        "[AVISO] N\xE3o foi poss\xEDvel consultar os avisos. Confira a conex\xE3o ou abra a entrega diretamente.";
-    }
+    return re();
   }
 }
 ke().catch(() =>

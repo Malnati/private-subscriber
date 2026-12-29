@@ -288,7 +288,12 @@ html:has(#navigation:not([hidden])) {
   margin: 0;
   padding: 0;
 }
-#provider-list li {
+#provider-list li + li {
+  margin-top: 8px;
+}
+#provider-list button {
+  text-align: left;
+  border: 2px solid transparent;
   padding: 12px;
   border-radius: 10px;
   color: #095c51;
@@ -296,6 +301,30 @@ html:has(#navigation:not([hidden])) {
   font-size: 0.92rem;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+#provider-list button[aria-pressed="true"] {
+  border-color: #087765;
+}
+#provider-list button[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+.provider-name,
+#deliveries article > h2 {
+  color: #095c51;
+  overflow-wrap: anywhere;
+  font-size: 0.91rem;
+  font-weight: 680;
+  margin-bottom: 0.55rem;
+}
+#deliveries article {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #d8e3df;
+}
+#deliveries article > h2 {
+  padding: 0.65rem;
+  background: #eaf4f1;
+  border-radius: 10px;
 }
 #scan {
   display: grid;
