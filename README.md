@@ -29,7 +29,7 @@
 
 <p align="center">
   <a href="docs/imagens/vincular.png"><img src="docs/imagens/vincular.png" width="32%" alt="Vincular aparelho por código do terminal ou câmera"></a>
-  <a href="docs/imagens/caixa.png"><img src="docs/imagens/caixa.png" width="32%" alt="Caixa com duas mensagens nos tópicos security e deploy"></a>
+  <a href="docs/imagens/caixa.png"><img src="docs/imagens/caixa.png" width="32%" alt="Caixa com duas mensagens de dois servidores no tópico deploy"></a>
   <a href="docs/imagens/mensagem.png"><img src="docs/imagens/mensagem.png" width="32%" alt="Mensagem aberta com os botões Copiar e Excluir"></a>
 </p>
 
@@ -39,7 +39,7 @@
 2. **Escolha uma mensagem em Topics.** Confira a validade a partir da publicação e a indicação de leitura única antes de abrir.
 3. **Confirme sua identidade.** O texto fica visível por até 30 segundos. Você pode copiá-lo ou solicitar a exclusão. Ao sair da tela, o app oculta o conteúdo.
 
-Consulte o [guia do menu inferior](docs/uso.md#navegar-pelo-menu-inferior) para conferir o servidor em **Providers**, ler um QR Code e acessar a caixa em **Topics**.
+Você pode [adicionar outros servidores autorizados por QR Code](docs/uso.md#adicionar-outro-servidor). **Providers** permite selecionar e vincular cada servidor. **Topics** reúne as mensagens por servidor e tópico, mesmo quando os nomes se repetem.
 
 ## Primeiros passos
 

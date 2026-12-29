@@ -35,6 +35,14 @@ Crie `/etc/private-subscriber/reader.json` fora do diretório do PWA, com permis
 
 Use outra origem para homologação. Trate mudanças de domínio como migrações de credenciais e planeje a revinculação dos aparelhos.
 
+### Autorizar vários Providers
+
+O adaptador da mesma origem anuncia o endereço padrão em `X-Private-Topic-Server` e a lista de origens HTTPS autorizadas em `X-Private-Topic-Servers` na resposta de `GET /reader.json`. Separe os endereços por vírgula, sem caminhos ou barras finais. O QR pode conter a própria origem ou o link do app com `?provider=https://avisos.example.org/`.
+
+O PWA continua enviando as operações para `/vault/*` na origem do app. O cabeçalho `X-Private-Topic-Server` da requisição identifica o servidor de destino. Quando o cabeçalho está ausente, mantenha o servidor padrão dos vínculos antigos. Recuse endereços desconhecidos e nunca repasse a requisição a outro servidor em caso de erro.
+
+No Cloudflare, siga o [guia de configuração dos Providers](https://github.com/Malnati/private-topic/blob/main/docs/devops.md#autorizar-outros-providers). O exemplo de Caddy abaixo usa apenas um backend. Para aceitar outros servidores, o backend deve implementar o mesmo catálogo e o roteamento por endereço autorizado.
+
 ## Preparar uma versão
 
 Execute na raiz do checkout, com Bash, Git, GNU tar e GNU coreutils. A conta de implantação precisa escrever em `/srv/private-subscriber`. O servidor web precisa apenas ler os arquivos. O pacote vem do commit escolhido e não inclui alterações locais.
