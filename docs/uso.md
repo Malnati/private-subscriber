@@ -20,7 +20,7 @@ Abra pelo ícone com o sino verde. Dependendo da tela, o nome exibido pode ser *
   <a href="imagens/aprovar.png"><img src="imagens/aprovar.png" width="40%" alt="Tela de aprovação com oito grupos de caracteres de um aparelho fictício"></a>
 </p>
 
-Para configurar o servidor pela câmera, leia o [QR Code público do Private Topic](https://github.com/Malnati/private-topic/blob/main/docs/devops.md#operar-a-caixa-privada-no-cloudflare-workers) e confira se aparece **Servidor configurado: https://private-topic.aneety.com**. Esse passo é opcional. O convite privado continua obrigatório.
+Para usar o Private Topic, [configure o servidor automaticamente](https://private-subscriber.aneety.com/?provider=https://private-topic.aneety.com/) ou leia o [QR Code público](https://github.com/Malnati/private-topic#readme) com a câmera do app. Confira se aparece **Servidor configurado: https://private-topic.aneety.com**. Se o link abrir no navegador e você usar o app instalado, leia o QR Code dentro do app. O convite privado continua obrigatório.
 
 1. Gere ou solicite um código de vinculação no terminal privado. Em até **60 segundos**, toque na câmera e leia o QR Code. Também é possível digitar os 32 caracteres em **Código do terminal**.
 2. Toque em **Criar chave de acesso** e siga a confirmação do aparelho. O sistema pode pedir biometria ou o PIN de desbloqueio.
