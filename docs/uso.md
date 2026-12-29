@@ -20,12 +20,14 @@ Abra pelo ícone com o sino verde. Dependendo da tela, o nome exibido pode ser *
   <a href="imagens/aprovar.png"><img src="imagens/aprovar.png" width="40%" alt="Tela de aprovação com oito grupos de caracteres de um aparelho fictício"></a>
 </p>
 
+Para configurar o servidor pela câmera, leia o [QR Code público do Private Topic](https://github.com/Malnati/private-topic/blob/main/docs/devops.md#operar-a-caixa-privada-no-cloudflare-workers) e confira se aparece **Servidor configurado: https://private-topic.aneety.com**. Esse passo é opcional. O convite privado continua obrigatório.
+
 1. Gere ou solicite um código de vinculação no terminal privado. Em até **60 segundos**, toque na câmera e leia o QR Code. Também é possível digitar os 32 caracteres em **Código do terminal**.
 2. Toque em **Criar chave de acesso** e siga a confirmação do aparelho. O sistema pode pedir biometria ou o PIN de desbloqueio.
 3. Compare os **oito grupos** do identificador com os exibidos no terminal. Se algum grupo divergir, interrompa a operação.
 4. Conclua a aprovação no terminal em até **cinco minutos**. Mantenha o aplicativo aberto. A caixa aparece quando o leitor recebe a confirmação.
 
-O código de vinculação é temporário. Não o envie por chat, não compartilhe o QR Code e nunca informe o PIN do aparelho ao administrador.
+O código de vinculação é temporário. Não o envie por chat, não compartilhe o QR Code do convite e nunca informe o PIN do aparelho ao administrador.
 
 ## Ler, copiar e excluir
 
@@ -34,10 +36,12 @@ O código de vinculação é temporário. Não o envie por chat, não compartilh
   <a href="imagens/mensagem.png"><img src="imagens/mensagem.png" width="40%" alt="Mensagem fictícia aberta, com ícone de cópia e lixeira"></a>
 </p>
 
-A caixa mostra a quantidade de mensagens e organiza as entregas por tópico. Confira a indicação antes de tocar na mensagem.
+A caixa mostra a quantidade de mensagens e organiza as entregas por tópico. Todas as mensagens expiram no servidor **60 segundos após a publicação**. Abrir a mensagem não renova o prazo.
 
-- **Leitura única** permite um único resgate. Abra quando puder ler a mensagem inteira.
-- **Disponível por 24 h** indica o prazo da entrega. O texto aberto permanece na tela por até **30 segundos** e desaparece antes disso se você mudar de janela ou aplicativo.
+- **Leitura única · 60 s** permite um único resgate em toda a caixa. Abra quando puder ler a mensagem inteira.
+- **Disponível por 60 s** permite reabrir a mensagem até o vencimento.
+
+O texto aberto permanece na tela por até **30 segundos** e desaparece antes disso se você mudar de janela ou aplicativo.
 
 Para abrir, toque na linha da mensagem e confirme sua identidade. Para **copiar**, toque no ícone de duas folhas e aguarde **Mensagem copiada**. Para **excluir**, toque na lixeira vermelha. O texto some imediatamente. Verifique se aparece **Mensagem excluída**. Se aparecer **Exclusão não confirmada**, consulte a caixa novamente.
 
