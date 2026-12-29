@@ -23,5 +23,6 @@ Se perdeu o celular ou vai trocá-lo, veja [como solicitar a revogação do apar
 
 ## Manter a instalação
 
+- [Executar os testes unitários e conferir a cobertura](testes.md)
 - [Diagnosticar falhas de acesso, atualização e avisos](devops.md#diagnóstico)
 - [Reverter para uma versão anterior do PWA](devops.md#reverter-uma-versão)

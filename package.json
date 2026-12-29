@@ -1,0 +1,17 @@
+{
+  "name": "private-subscriber",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || >=24.0.0"
+  },
+  "scripts": {
+    "test": "node scripts/test.mjs",
+    "coverage": "node scripts/test.mjs --coverage"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.12",
+    "jsdom": "^29.1.1",
+    "vitest": "^4.1.12"
+  }
+}
