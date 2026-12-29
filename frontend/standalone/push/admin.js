@@ -341,27 +341,33 @@ var a = (e) => document.getElementById(e),
   ve,
   Ae = typeof window.PublicKeyCredential < "u" && window.isSecureContext,
   he = /^[A-Za-z0-9_-]{32}$/;
-function oe(e, t) {
-  return new Promise((o, n) => {
-    let i = indexedDB.open(d.storage, 1);
-    ((i.onupgradeneeded = () => i.result.createObjectStore("local")),
-      (i.onerror = () => n(Error())),
-      (i.onsuccess = () => {
-        let r = i.result,
-          u = r.transaction("local", e === "load" ? "readonly" : "readwrite"),
-          p = u.objectStore("local"),
-          h =
-            e === "load"
-              ? p.get(t ?? "device")
-              : e === "server"
-                ? p.put(t, "server")
-                : e === "add"
-                  ? p.add(t, "device")
-                  : p.clear();
-        ((u.oncomplete = () => o(h.result)),
-          (u.onabort = () => n(Error())),
-          r.close());
-      }));
+function oe(operation, value) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(d.storage, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("local");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      try {
+        const mode = operation === "load" ? "readonly" : "readwrite";
+        const transaction = db.transaction("local", mode);
+        const store = transaction.objectStore("local");
+        const result =
+          operation === "load"
+            ? store.get(value ?? "device")
+            : operation === "server"
+              ? store.put(value, "server")
+              : operation === "add"
+                ? store.add(value, "device")
+                : store.clear();
+        transaction.oncomplete = () => resolve(result.result);
+        transaction.onabort = () => reject(transaction.error);
+      } catch (error) {
+        reject(error);
+      } finally {
+        db.close();
+      }
+    };
   });
 }
 async function I(e, t) {
@@ -408,6 +414,15 @@ async function Ie(e) {
     return;
   }
   let n = JSON.parse(await B(t.key, o.envelope));
+  if (s !== t || document.hidden || e !== E) return;
+  if (x && n.approved !== true) {
+    x = false;
+    D = false;
+    C.hide();
+    te();
+    $();
+  }
+  if (typeof n.approved !== "boolean") throw Error();
   if (
     (!n.approved &&
       n.proof &&
@@ -540,7 +555,9 @@ async function Y(e, t = {}) {
   if (e === "read") {
     if ((F(), n.envelope)) {
       let i = await B(s.key, n.envelope);
-      if ((F(), d.rpId && Date.now() >= n.expires * 1e3)) throw Error();
+      F();
+      if (d.rpId && (!x || !Number.isSafeInteger(n.expires) || Date.now() >= n.expires * 1000))
+        throw Error();
       let r = d.rpId && n.test ? JSON.parse(i) : null;
       (C.show(r ? r.message.replace(/^\[LOG\]/, "\u2705") : i, o),
         d.rpId
@@ -825,7 +842,13 @@ async function ke() {
     );
     return;
   }
-  s = await oe("load");
+  const storedDevice = await oe("load");
+  if (d.rpId) {
+    const expected = window.sessionStorage.getItem("new-device");
+    window.sessionStorage.removeItem("new-device");
+    if (expected && storedDevice?.id !== expected) throw Error();
+  }
+  s = storedDevice;
   if (selectedServer && !s) serverNotice();
   if (!d.rpId && s && window.sessionStorage.getItem("new-device") === s.id) {
     let t = await I("status", { device: s.id }),
@@ -837,9 +860,6 @@ async function ke() {
       ));
   }
   if (d.rpId) {
-    let t = window.sessionStorage.getItem("new-device");
-    if ((window.sessionStorage.removeItem("new-device"), t && s?.id !== t))
-      throw Error();
     (window.localStorage.clear(),
       window.sessionStorage.clear(),
       window.history.replaceState(null, "", "/"),
