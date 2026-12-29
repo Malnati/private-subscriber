@@ -23,6 +23,8 @@ Atualize o serviço de cada Provider antes de publicar o PWA. O serviço deve ac
 
 O PWA solicita um desafio de uso único em `unlock` e envia a resposta WebAuthn a `session`. O cadastro inicial já retorna uma sessão após verificar a criação da credencial. A aprovação no terminal continua obrigatória. O token fica apenas na memória do documento e expira em até 900 segundos. Cada leitura e alteração de avisos usa uma operação de uso único vinculada à sessão. O app encerra o acesso em caso de HTTP 401. Em caso de atualização com versões incompatíveis, feche e reabra o PWA sem limpar o IndexedDB.
 
+Para vários Providers, configure o [adaptador do Private Topic](https://github.com/Malnati/private-topic/blob/main/docs/devops.md#autorizar-outros-providers). Ele deve tratar `POST /vault/connect` internamente. Preserve `Origin`, `X-Private-Source`, `X-Private-Device`, `X-Private-Session` e `X-Private-Topic-Server` até o adaptador. Nunca repasse o token de origem ao servidor de destino. O exemplo de servidor único abaixo dispensa essa troca.
+
 ## Configurar o ambiente
 
 Crie `/etc/private-subscriber/reader.json` fora do diretório do PWA, com permissão de leitura para o usuário do Caddy. Este exemplo usa HTTPS na porta padrão.

@@ -38,10 +38,6 @@ const multi = async (options = {}) => {
     routes: { status: () => state() },
     ...options,
   });
-  for (const button of app.document.querySelectorAll("[data-unlock]")) {
-    button.click();
-    await settle();
-  }
   return app;
 };
 const addresses = (app) =>
@@ -121,27 +117,39 @@ it("pareia somente com o Provider escolhido e guarda uma chave separada", async 
   await scan(app, second);
   await scan(app, code);
   await app.click("pair");
-  expect(routed(app, "pair")).toEqual([second]);
-  expect(routed(app, "verify")).toEqual([second]);
+  expect(routed(app, "connect")).toEqual([second]);
+  expect(app.requests("connect")[0].body).toEqual({ code, spki: "Ag==" });
+  expect(app.navigator.credentials.create).not.toHaveBeenCalled();
+  expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
+  expect(app.requests("pair")).toHaveLength(0);
   expect(app.indexedDB.data.get("device")).toBe(extra);
-  expect(app.indexedDB.data.get("device:" + second)).toEqual(device);
+  expect(app.indexedDB.data.get("device:" + second)).toEqual({
+    ...device,
+    via: server,
+  });
   expect(app.window.sessionStorage.length).toBe(0);
   expect(app.location.reload).not.toHaveBeenCalled();
   expect(routed(app, "status")).toContain(second);
 });
 
-it.each(["pair", "verify"])(
+it.each(["convite", "resposta"])(
   "mantém o vínculo inicial se falhar %s no segundo cadastro",
   async (action) => {
     const app = await browser({
       ...config,
       linked: true,
-      routes: { [action]: reject },
+      routes: {
+        connect:
+          action === "convite"
+            ? reject
+            : () => ({ envelope: envelope({ device: "invalid" }) }),
+      },
     });
     await scan(app, second);
     await scan(app, code);
     await app.click("pair");
-    expect(routed(app, action)).toEqual([second]);
+    expect(routed(app, "connect")).toEqual([second]);
+    expect(app.navigator.credentials.create).not.toHaveBeenCalled();
     expect(app.indexedDB.data.get("device")).toBe(device);
     expect(app.indexedDB.data.has("device:" + second)).toBe(false);
     expect(app.location.reload).not.toHaveBeenCalled();
@@ -440,5 +448,166 @@ it.each([server, second])(
     await reading;
     expect(app.requests("verify")).toHaveLength(0);
     expect(app.get("message").textContent).toBe("");
+  },
+);
+
+it("uma só autenticação abre três caixas sem repassar a asserção e usa sessões próprias", async () => {
+  const app = await multi({
+    stored: {
+      ...stored,
+      ["server:" + third]: third,
+      ["device:" + third]: { ...extra, id: "03".repeat(16) },
+    },
+  });
+  expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
+  expect(app.requests("session")).toHaveLength(1);
+  expect(routed(app, "connect")).toEqual([second, third]);
+  expect(app.requests("connect")[0].body).toEqual({ device: extra.id });
+  expect(app.requests("connect")[0].init.headers).toMatchObject({
+    "X-Private-Source": server,
+    "X-Private-Device": device.id,
+    "X-Private-Session": "s".repeat(43),
+  });
+  expect(routed(app, "status").sort()).toEqual([server, second, third].sort());
+  expect(
+    app.requests("status").find((c) => c.init.headers[header] === second).init
+      .headers["X-Private-Session"],
+  ).toBe("z".repeat(43));
+  expect(app.document.querySelector("[data-unlock]")).toBeNull();
+  await app.click("lock");
+  expect(routed(app, "logout").sort()).toEqual([server, second, third].sort());
+});
+it.each(["lock", "expiry"])(
+  "não reabre caixa após retorno tardio em %s",
+  async (reason) => {
+    const pending = Promise.withResolvers();
+    const app = await multi({
+      routes: {
+        connect: () => pending.promise,
+        session: () => ({ session: "s".repeat(43), expiresIn: 5 }),
+      },
+    });
+    expect(app.requests("connect")).toHaveLength(1);
+    if (reason === "lock") await app.click("lock");
+    else await app.tick(5000);
+    pending.resolve({
+      envelope: envelope({
+        device: extra.id,
+        session: "z".repeat(43),
+        expiresIn: 900,
+      }),
+    });
+    await settle();
+    expect(routed(app, "status")).not.toContain(second);
+    expect(app.get("workspace").hidden).toBe(true);
+  },
+);
+it.each(["wrong", "invalid", "offline"])(
+  "reconecta sem nova biometria após falha %s",
+  async (reason) => {
+    let fail = true;
+    const app = await multi({
+      routes: {
+        connect: () => {
+          if (fail && reason === "offline") reject();
+          return {
+            envelope: envelope({
+              device: fail && reason === "wrong" ? device.id : extra.id,
+              session: fail && reason === "invalid" ? "bad" : "z".repeat(43),
+              expiresIn: 900,
+            }),
+          };
+        },
+      },
+    });
+    expect(routed(app, "status")).toEqual([server]);
+    fail = false;
+    app.document.querySelector("[data-unlock]").click();
+    await settle();
+    expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
+    expect(routed(app, "status")).toEqual([server, second]);
+  },
+);
+
+it.each(["fingerprint", "session"])(
+  "recusa cadastro com %s incorreto antes de gravar a chave",
+  async (failure) => {
+    const app = await browser({
+      ...config,
+      linked: true,
+      stored: { server },
+      routes: {
+        connect: () => ({
+          envelope: envelope({
+            device: failure === "fingerprint" ? extra.id : device.id,
+            session: failure === "session" ? "bad" : "z".repeat(43),
+            expiresIn: 900,
+          }),
+        }),
+      },
+    });
+    await scan(app, second);
+    await scan(app, code);
+    await app.click("pair");
+    expect(app.indexedDB.data.has("device:" + second)).toBe(false);
+    expect(app.navigator.credentials.create).not.toHaveBeenCalled();
+    expect(routed(app, "status")).toEqual([server]);
+  },
+);
+it.each([409, 410])(
+  "explica como vincular uma caixa antiga ou revogada e preserva a chave após HTTP %s",
+  async (httpError) => {
+    const app = await multi({ routes: { connect: () => ({ httpError }) } });
+    await select(app, second);
+    expect(app.feedback()).toMatch(/convite/);
+    expect(app.get("identity").hidden).toBe(false);
+    expect(app.indexedDB.data.get("device:" + second)).toBe(extra);
+    expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
+    expect(routed(app, "status")).toEqual([server]);
+  },
+);
+it("limita todas as caixas ao prazo da autenticação inicial", async () => {
+  const app = await multi({
+    routes: { session: () => ({ session: "s".repeat(43), expiresIn: 4 }) },
+  });
+  expect(routed(app, "status")).toEqual([server, second]);
+  await app.tick(4000);
+  expect(app.get("workspace").hidden).toBe(true);
+  expect(routed(app, "logout")).toEqual([server, second]);
+});
+
+it.each([second, third])(
+  "dá preferência ao vínculo já aprovado em %s se o padrão foi adicionado depois",
+  async (via) => {
+    const app = await multi({
+      stored: {
+        server,
+        device: { ...device, via },
+        ["server:" + via]: via,
+        ["device:" + via]: extra,
+      },
+    });
+    expect(routed(app, "unlock")).toEqual([via]);
+    expect(routed(app, "connect")).toEqual([server]);
+    expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
+  },
+);
+it.each([third, "https://fora.example"])(
+  "ignora uma preferência sem vínculo em %s",
+  async (via) => {
+    const app = await multi({ stored: { server, device: { ...device, via } } });
+    expect(routed(app, "unlock")).toEqual([server]);
+    expect(app.requests("connect")).toHaveLength(0);
+  },
+);
+it.each([409, 410])(
+  "bloqueia ao remover o último vínculo ativo se restar uma caixa com erro %s",
+  async (httpError) => {
+    const app = await multi({ routes: { connect: () => ({ httpError }) } });
+    await select(app, server);
+    await app.click("forget");
+    expect(app.get("workspace").hidden).toBe(true);
+    expect(app.get("access-retry").hidden).toBe(false);
+    expect(app.indexedDB.data.get("device:" + second)).toBe(extra);
   },
 );

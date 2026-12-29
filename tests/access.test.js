@@ -199,7 +199,7 @@ it("mantém a sessão ao alternar brevemente de app, ocultando a mensagem", asyn
   await app.row().onclick();
   expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
 });
-it("só abre outro Provider com sua própria chave e não mistura sessões", async () => {
+it("abre os dois Providers com uma autenticação e não mistura sessões", async () => {
   const extra = "https://extra.example";
   const app = await browser({
     linked: true,
@@ -210,26 +210,17 @@ it("só abre outro Provider com sua própria chave e não mistura sessões", asy
       ["server:" + extra]: extra,
       ["device:" + extra]: { ...device, id: "02".repeat(16) },
     },
-    routes: {
-      session: (_, addr) => ({
-        session: addr === extra ? "e".repeat(43) : sessionToken,
-        expiresIn: 900,
-      }),
-    },
   });
-  expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
-  expect(app.requests("status")).toHaveLength(1);
-  app.document.querySelector("[data-unlock]").click();
-  await settle();
-  expect(app.navigator.credentials.get).toHaveBeenCalledTimes(2);
+  expect(app.requests("status")).toHaveLength(2);
+  expect(app.requests("connect")).toHaveLength(1);
   for (const button of app.get("deliveries").querySelectorAll("button"))
     await button.onclick();
   for (const call of app.requests("read"))
     expect(call.init.headers["X-Private-Session"]).toBe(
-      call.init.headers[header] === server ? sessionToken : "e".repeat(43),
+      call.init.headers[header] === server ? sessionToken : "z".repeat(43),
     );
   expect(app.requests("read")).toHaveLength(2);
-  expect(app.navigator.credentials.get).toHaveBeenCalledTimes(2);
+  expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
 });
 
 it.each(["permission", "unlock"])(
@@ -278,8 +269,8 @@ it.each(["cancel", "write", "ok"])(
   },
 );
 
-it.each(["cancel", "offline"])(
-  "uma chave secundária recusada não interrompe a primeira %s",
+it.each(["revoked", "offline"])(
+  "uma conexão secundária recusada não interrompe a primeira %s",
   async (failure) => {
     const second = "https://extra.example";
     const app = await browser({
@@ -291,12 +282,11 @@ it.each(["cancel", "offline"])(
         ["server:" + second]: second,
         ["device:" + second]: { ...device, id: "02".repeat(16) },
       },
+      routes: {
+        connect: failure === "offline" ? reject : () => ({ httpError: 410 }),
+      },
     });
-    if (failure === "cancel")
-      app.navigator.credentials.get.mockRejectedValueOnce(Error());
-    else app.routes.unlock = reject;
-    app.document.querySelector("[data-unlock]").click();
-    await settle();
+    expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
     expect(app.requests("status")).toHaveLength(1);
     expect(app.row()).toBeTruthy();
     await app.row().onclick();
@@ -426,7 +416,7 @@ it.each(["hide", "leave"])(
 );
 
 it.each(["denied", "revoked"])(
-  "permite escolher uma chave independente se o primeiro Provider falhar %s",
+  "permite usar outro servidor para abrir o PWA se o primeiro Provider falhar %s",
   async (reason) => {
     const second = "https://extra.example";
     const app = await browser({
@@ -439,6 +429,7 @@ it.each(["denied", "revoked"])(
         ["device:" + second]: { ...device, id: "02".repeat(16) },
       },
       routes: {
+        connect: () => ({ httpError: 403 }),
         session: (_, addr) =>
           addr === server
             ? { httpError: reason === "denied" ? 403 : 401 }
@@ -470,8 +461,6 @@ it.each(["read", "status"])(
         ["device:" + second]: { ...device, id: "02".repeat(16) },
       },
     });
-    app.document.querySelector("[data-unlock]").click();
-    await settle();
     const previous = app.routes[action];
     app.routes[action] = (body, addr) =>
       addr === server ? { httpError: 401 } : previous(body, addr);

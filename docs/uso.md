@@ -25,7 +25,7 @@ Abra pelo ícone com o sino verde. Dependendo da tela, o nome exibido pode ser *
 2. **Permita o uso da câmera.** O app consulta a permissão. Quando o navegador exige uma verificação com vídeo, o app libera a câmera assim que termina a verificação. Se negar o acesso, autorize a câmera nas configurações e toque em **Verificar câmera**.
 3. **Use a passkey.** Na primeira vez, siga a [vinculação](#vincular-o-aparelho) para criar a chave. A caixa só fica disponível após a aprovação. Nas próximas aberturas, confirme a identidade com o método oferecido pelo aparelho, como biometria ou PIN. Se cancelar, toque em **Desbloquear**.
 
-A sessão dura até **15 minutos**. Durante esse período, você pode ler outras mensagens e ativar os avisos sem repetir a autenticação. Se houver outros servidores, toque em **Desbloquear** ao lado do endereço de cada um que deseja consultar. Cada servidor tem sua própria chave e sessão.
+A sessão dura até **15 minutos**. Durante esse período, você pode ler outras mensagens e ativar os avisos sem repetir a autenticação. A mesma passkey abre todos os Providers vinculados. Se uma conexão falhar, toque em **Reconectar** para tentar de novo durante a sessão. Se o primeiro servidor falhar antes da abertura, escolha **Desbloquear via** outro servidor disponível.
 
 Use **Bloquear** ao terminar. A sessão também termina ao fechar ou recarregar o app, após um minuto em segundo plano ou se o app detectar que a permissão da câmera foi retirada. Uma saída breve oculta a mensagem imediatamente e preserva a sessão dentro desses limites.
 
@@ -45,8 +45,10 @@ Se o operador revogou o vínculo, use **Remover vínculo revogado** na tela de a
 ## Adicionar outro servidor
 
 1. Toque na câmera central e leia o QR Code público fornecido pelo operador do novo servidor. Confira o endereço em **Providers**.
-2. Com o novo endereço selecionado, leia o convite do terminal desse servidor. Siga as instruções de [vinculação](#vincular-o-aparelho) e peça a aprovação do novo identificador.
+2. Com o novo endereço selecionado, leia o convite do terminal desse servidor. Toque em **Vincular Provider**. A passkey do aplicativo já está ativa. Confira o novo identificador e peça a aprovação nesse terminal.
 3. Abra **Topics**. Não é preciso trocar de servidor para consultar as caixas. Se um deles ficar indisponível, os demais continuam acessíveis e o app repete a consulta automaticamente.
+
+Se uma caixa antiga usava outra passkey, o app preserva o vínculo e sinaliza a incompatibilidade. Antes de remover o vínculo, consulte as mensagens pendentes com a chave antiga e combine a revogação com o operador. A remoção da chave local impede recuperar essas mensagens. Depois, peça outro convite para vincular a caixa com a passkey do app. Uma instalação com apenas um servidor mantém a chave atual.
 
 Trocar a seleção em **Providers** limpa o convite em digitação. Sair de **Topics** ou abrir a câmera oculta a mensagem aberta. Se o app recusar um QR, confira o endereço e peça ao operador que verifique se o servidor está autorizado nesta instalação.
 

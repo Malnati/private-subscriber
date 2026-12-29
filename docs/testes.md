@@ -28,6 +28,7 @@ O Vitest carrega o HTML real em JSDOM. A suíte simula rede, IndexedDB, WebAuthn
 | Abertura pelo ícone | Aba comum, evento de instalação sem relançamento e mudança no modo de exibição |
 | Câmera obrigatória | Permissão negada, API ausente, câmera sem vídeo, revogação e interrupção durante o pedido |
 | Desbloqueio | Passkey cancelada, origem incorreta, desafio ou resposta tardios e vínculo revogado |
+| Passkey única | Abertura de três caixas, cadastro sem nova biometria, chave divergente, falha na reconexão e respostas após bloqueio ou expiração |
 | Sessão por servidor | Expiração, rotação, recusa HTTP 401, revogação em outra caixa e saída durante a leitura |
 | Inicialização e retomada | Origem divergente, iframe, transação indisponível e dispositivo inesperado |
 | Instalação | Diálogo cancelado ou indisponível |
