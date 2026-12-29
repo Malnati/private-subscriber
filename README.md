@@ -18,6 +18,13 @@
 
 **Private Subscriber** reúne notificações por tópico em um aplicativo instalável. Na tela bloqueada, o aviso informa apenas que há atividade. Para ler a mensagem, abra a caixa e confirme sua identidade com a chave de acesso do aparelho.
 
+<p align="center">
+  <a href="https://private-subscriber.aneety.com/">
+    <img src="docs/imagens/qr-code.svg" width="185" alt="QR Code para abrir o Private Subscriber"><br>
+    <strong>private-subscriber.aneety.com</strong>
+  </a>
+</p>
+
 ## Do primeiro acesso à leitura
 
 <p align="center">
