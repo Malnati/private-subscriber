@@ -219,6 +219,13 @@ export async function browser(options = {}) {
     pair: () => challenge(true),
     unlock: () => challenge(false),
     session: () => ({ session: sessionToken, expiresIn: 900 }),
+    connect: (body) => ({
+      envelope: envelope({
+        session: "z".repeat(43),
+        expiresIn: 900,
+        device: body.device ?? device.id,
+      }),
+    }),
     logout: () => ({ ok: true }),
     read: () => ({ id: "operation", sessionBound: true }),
     subscribe: () => ({ id: "operation", sessionBound: true }),

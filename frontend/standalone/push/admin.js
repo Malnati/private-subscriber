@@ -281,15 +281,18 @@ async function ee(e, t, o, n, i, r, u) {
   r();
   let S = await e(f ? "verify" : "session", { id: p, response: Ee(y) });
   r();
-  if (f) {
-    let g = new TextEncoder().encode(j(y.rawId) + "." + i.spki),
-      m = await J.digest("SHA-256", g),
-      w = Array.from(new Uint8Array(m, 0, 16), (c) =>
-        c.toString(16).padStart(2, "0"),
-      ).join("");
-    if (S.device !== w) throw Error();
-  }
-  return S;
+  const credential = j(y.rawId);
+  if (f) await verifyDevice(S.device, credential, i.spki);
+  return { ...S, credential };
+}
+
+async function verifyDevice(device, credential, spki) {
+  const bytes = new TextEncoder().encode(credential + "." + spki);
+  const digest = await J.digest("SHA-256", bytes);
+  const expected = Array.from(new Uint8Array(digest, 0, 16), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  if (device !== expected) throw Error();
 }
 function me(e, t, o, n) {
   if (t) return;
@@ -388,13 +391,13 @@ function storage(provider, operation, value) {
     };
   });
 }
-async function request(provider, action, payload) {
-  const session = provider.session;
+async function request(provider, action, payload, source = provider) {
+  const session = source.session;
   if (
     !["unlock", "session", "pair"].includes(action) &&
     !(action === "verify" && payload.response)
   ) {
-    if (!session || (action !== "logout" && !active(provider))) throw Error();
+    if (!session || (action !== "logout" && !active(source))) throw Error();
   }
   const response = await fetch("/vault/" + action, {
     method: "POST",
@@ -406,15 +409,29 @@ async function request(provider, action, payload) {
     headers: {
       "Content-Type": "application/json",
       ...(session ? { "X-Private-Session": session.token } : {}),
+      ...(action === "connect"
+        ? {
+            "X-Private-Source": source.address,
+            "X-Private-Device": source.device.id,
+          }
+        : {}),
       ...(provider.registered ? { [serverHeader]: provider.address } : {}),
     },
     body: JSON.stringify(payload),
     signal: window.AbortSignal.timeout(16e3),
     keepalive: action === "logout",
   });
-  if (action !== "logout" && session && provider.session !== session)
+  if (action !== "logout" && session && source.session !== session)
     throw Error();
   if (!response.ok) {
+    if (action === "connect") {
+      if (
+        payload.device &&
+        (response.status === 409 || response.status === 410)
+      )
+        provider.missing = true;
+      throw Error();
+    }
     if (response.status === 401 && session && action !== "logout")
       endSession(provider, false);
     if (response.status === 410 && action === "unlock") provider.missing = true;
@@ -471,12 +488,7 @@ function selectProvider(provider) {
   }
   showPage("providers", page !== "providers");
   if (!provider.device) serverNotice();
-  else if (!provider.session)
-    l(
-      "Use o botão Desbloquear deste servidor para consultar sua caixa.",
-      false,
-      "providers",
-    );
+  else if (!provider.session) l(connectionNotice(provider), false, "providers");
   else if (provider.failed)
     l(
       "Confira a conexão. A consulta será repetida automaticamente.",
@@ -555,6 +567,9 @@ function renderState() {
   const onProviders = page === "providers";
   const all = registered();
   const ready = all.filter((provider) => provider.approved && provider.session);
+  a("pair").textContent = all.some((p) => p.device)
+    ? "Vincular Provider"
+    : "Criar chave de acesso";
   a("unlock-list").hidden = !all.some((p) => p.device && !p.session);
   a("unlock-list").replaceChildren(
     ...all.filter((p) => p.device && !p.session).map(unlockButton),
@@ -582,7 +597,7 @@ function renderState() {
   a("settings").hidden = onProviders || !primary.approved;
   a("identity").hidden =
     !selected.device ||
-    !selected.session ||
+    (!selected.session && !selected.missing) ||
     (!onProviders && selected.approved);
   a("identity-provider").textContent = selected.address;
   a("approval-hint").hidden = selected.approved || !selected.confirmed;
@@ -594,7 +609,7 @@ function renderState() {
     provider.note.textContent = !provider.device
       ? "Selecione este servidor em Providers e vincule o aparelho."
       : !provider.session
-        ? "Desbloqueie esta caixa com a chave de acesso do servidor."
+        ? connectionNotice(provider)
         : provider.failed
           ? "Confira a conexão. A consulta será repetida automaticamente."
           : provider.missing
@@ -774,19 +789,28 @@ Q(
     const e = a("code").value.trim();
     a("code").value = "";
     if (!he.test(e) || provider.device) throw Error();
+    const source = registered().find((p) => p.approved && active(p));
+    if (!source && registered().some((p) => p.device)) throw Error();
     let { publicKey: t, privateKey: o } = await ue(),
       n = j(await crypto.subtle.exportKey("spki", t)),
-      i = await ee(
-        provider.api,
-        navigator.credentials,
-        "pair",
-        o,
-        { code: e, spki: n },
-        F,
-        d.rpId,
-      );
+      i = source
+        ? await exchange(source, provider, { code: e, spki: n }, o)
+        : await ee(
+            provider.api,
+            navigator.credentials,
+            "pair",
+            o,
+            { code: e, spki: n },
+            F,
+            d.rpId,
+          );
     F();
-    await storage(provider, "add", { id: i.device, key: o });
+    validateGrant(i);
+    await storage(provider, "add", {
+      id: i.device,
+      key: o,
+      ...(source ? { via: source.address } : {}),
+    });
     const saved = await storage(provider, "load", "device");
     if (saved?.id !== i.device || !saved.key) throw Error();
     provider.device = saved;
@@ -1012,6 +1036,13 @@ Q(
     }
     if (!registered().some((p) => p.device)) ge();
     selected = registered()[0] ?? primary;
+    if (
+      registered().some((p) => p.device) &&
+      !registered().some((p) => p.session)
+    ) {
+      lockAll();
+      return;
+    }
     showPage("providers");
     l(
       "🔑 Chave local apagada. Confira a revogação pelo terminal antes de cadastrar outro aparelho.",
@@ -1275,7 +1306,7 @@ function cancelAttempt() {
   retry.disabled = false;
 }
 
-function startSession(provider, result) {
+function validateGrant(result) {
   if (
     !/^[A-Za-z0-9_-]{43}$/.test(result.session) ||
     !Number.isInteger(result.expiresIn) ||
@@ -1283,8 +1314,19 @@ function startSession(provider, result) {
     result.expiresIn > 900
   )
     throw Error();
-  const ttl = result.expiresIn * 1000;
-  const session = { token: result.session, until: Date.now() + ttl };
+}
+function startSession(provider, result) {
+  validateGrant(result);
+  const ttl = Math.min(
+    result.expiresIn * 1000,
+    (result.deadline ?? Infinity) - Date.now(),
+  );
+  if (ttl <= 0) throw Error();
+  const session = {
+    token: result.session,
+    credential: result.credential,
+    until: Date.now() + ttl,
+  };
   provider.session = session;
   provider.missing = false;
   session.timer = window.setTimeout(() => {
@@ -1318,7 +1360,7 @@ function endSession(provider, notify = true) {
   revoke(provider, notify);
   if (registered().some((p) => p.session)) {
     renderState();
-    l("Sessão encerrada. Desbloqueie o servidor para consultar a caixa.", true);
+    l("Sessão encerrada. Toque em Reconectar para consultar a caixa.", true);
   } else lockAll();
 }
 
@@ -1329,7 +1371,10 @@ function lockAll() {
   ge();
   ae();
   if (!a("scan-panel").hidden) a("cancel-scan").click();
-  for (const provider of providers.values()) revoke(provider);
+  for (const provider of providers.values()) {
+    provider.connecting = null;
+    revoke(provider);
+  }
   a("access").hidden = false;
   a("workspace").hidden = a("navigation").hidden = a("scan").hidden = true;
   a("reader").hidden = a("lock").hidden = a("unlock-list").hidden = true;
@@ -1427,31 +1472,73 @@ async function authenticate(provider, ticket) {
   startSession(provider, result);
 }
 
+function connectionNotice(provider) {
+  return provider.missing
+    ? "Vínculo revogado ou com outra passkey. Em Providers, remova o vínculo antigo e solicite outro convite."
+    : "Confira a conexão e toque em Reconectar para consultar esta caixa.";
+}
+
+// Only the gateway sees the source token. The other Reader returns a new
+// grant encrypted for this Provider's non-exportable local key.
+async function exchange(source, provider, payload, key) {
+  const session = source.session;
+  const response = await request(provider, "connect", payload, source);
+  const grant = JSON.parse(await B(key, response.envelope));
+  if (payload.spki)
+    await verifyDevice(grant.device, session.credential, payload.spki);
+  F();
+  if (
+    source.session !== session ||
+    !active(source) ||
+    typeof grant.device !== "string" ||
+    !/^[a-f0-9]{32}$/.test(grant.device) ||
+    (payload.device && grant.device !== payload.device)
+  )
+    throw Error();
+  return { ...grant, credential: session.credential, deadline: session.until };
+}
+
+async function reconnect(provider) {
+  const device = provider.device;
+  if (!opened || !device || provider.session || provider.connecting) return;
+  const source =
+    registered().find((p) => p.approved && active(p)) ??
+    registered().find(active);
+  if (!source) return;
+  const ticket = (provider.connecting = {});
+  try {
+    const grant = await exchange(
+      source,
+      provider,
+      { device: device.id },
+      device.key,
+    );
+    if (provider.device !== device || provider.connecting !== ticket) return;
+    startSession(provider, grant);
+    void poll(provider);
+  } catch {
+    if (opened && provider.connecting === ticket)
+      l(connectionNotice(provider), true);
+  } finally {
+    if (provider.connecting === ticket) {
+      provider.connecting = null;
+      if (opened) renderState();
+    }
+  }
+}
+
 function unlockButton(provider) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "quiet";
   button.dataset.unlock = provider.address;
-  button.textContent = "Desbloquear " + provider.address;
-  button.onclick = async () => {
-    if (!opened || attempt || A || provider.session) return;
-    const ticket = (attempt = {});
+  button.textContent =
+    (opened ? "Reconectar " : "Desbloquear via ") + provider.address;
+  button.disabled = !!provider.connecting;
+  button.onclick = () => {
+    if (!opened || A || provider.session) return;
     button.disabled = true;
-    try {
-      await authenticate(provider, ticket);
-      renderState();
-      ne();
-      void poll(provider);
-    } catch {
-      if (opened)
-        l(
-          "Acesso não confirmado. Confira a chave do servidor e toque em Desbloquear.",
-          true,
-        );
-    } finally {
-      button.disabled = false;
-      if (attempt === ticket) cancelAttempt();
-    }
+    void reconnect(provider);
   };
   return button;
 }
@@ -1472,6 +1559,7 @@ async function enter() {
   if (!opened) return;
   showPage(selected.device ? "topics" : "providers", false);
   ne();
+  for (const provider of registered()) void reconnect(provider);
   if (!R) void enablePush();
   else void re();
 }
@@ -1525,11 +1613,12 @@ async function startAccess(target) {
     if (target) selected = target;
     if (!selected.device)
       selected = registered().find((p) => p.device) ?? selected;
+    // A newly added Provider can still be waiting for terminal approval.
+    // Prefer its already approved peer unless the user chose a fallback.
+    const preferred = providers.get(selected.device?.via);
+    if (!target && preferred?.device) selected = preferred;
     if (selected.device) {
-      step(
-        "key",
-        "Confirme sua identidade para abrir " + selected.address + ".",
-      );
+      step("key", "Confirme sua identidade para abrir o aplicativo.");
       try {
         await authenticate(selected, ticket);
       } catch {
