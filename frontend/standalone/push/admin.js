@@ -556,7 +556,12 @@ async function Y(e, t = {}) {
     if ((F(), n.envelope)) {
       let i = await B(s.key, n.envelope);
       F();
-      if (d.rpId && (!x || !Number.isSafeInteger(n.expires) || Date.now() >= n.expires * 1000))
+      if (
+        d.rpId &&
+        (!x ||
+          !Number.isSafeInteger(n.expires) ||
+          Date.now() >= n.expires * 1000)
+      )
         throw Error();
       let r = d.rpId && n.test ? JSON.parse(i) : null;
       (C.show(r ? r.message.replace(/^\[LOG\]/, "\u2705") : i, o),
@@ -737,7 +742,7 @@ a("clear").onclick = async () => {
   if (!e) return;
   let t = C.version();
   try {
-    if (e.token !== null && (!e.token || !(await I("delete", e)).ok))
+    if (e.token !== null && (!e.token || (await I("delete", e)).ok !== true))
       throw Error();
     t === C.version() && l("\u{1F5D1}\uFE0F Mensagem exclu\xEDda.");
   } catch {
