@@ -10,9 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="docs/README.md"><strong>Documentação</strong></a> ·
   <a href="docs/uso.md"><strong>Guia do usuário</strong></a> ·
   <a href="docs/devops.md"><strong>Implantação e operação</strong></a> ·
-  <a href="docs/Caddyfile"><strong>Exemplo com Caddy</strong></a>
+  <a href="docs/devops.md#servir-com-caddy"><strong>Exemplo com Caddy</strong></a>
 </p>
 
 **Private Subscriber** reúne notificações por tópico em um aplicativo instalável. Na tela bloqueada, o aviso informa apenas que há atividade. Para ler a mensagem, abra a caixa e confirme sua identidade com a chave de acesso do aparelho.
