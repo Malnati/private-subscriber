@@ -60,7 +60,40 @@ Anote o destino anterior de `current` para reversão. Na primeira instalação n
 
 ## Servir com Caddy
 
-O [Caddyfile](Caddyfile) separa a API, a configuração pública e os arquivos da aplicação. Para um serviço já configurado, integre o bloco ao arquivo ativo ou use um `import`. Preserve os demais sites. Ajuste os valores padrão no exemplo ou defina estas variáveis no ambiente **do serviço Caddy**.
+O bloco abaixo encaminha `/vault/*` para a API e serve `/reader.json` e os arquivos do PWA a partir de diretórios separados. Adicione o bloco ao Caddyfile ativo ou salve-o em um arquivo separado e use `import`. Preserve os demais sites.
+
+```caddyfile
+{$CAIXA_HOST:caixa.example.org} {
+	root * {$CAIXA_ROOT:/srv/private-subscriber/current}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Content-Security-Policy "frame-ancestors 'none'"
+	}
+
+	handle /vault/* {
+		header Cache-Control "no-store"
+		reverse_proxy {$CAIXA_API:127.0.0.1:9000} {
+			header_down -Cache-Control
+		}
+	}
+
+	handle /reader.json {
+		root * {$CAIXA_CONFIG:/etc/private-subscriber}
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	handle {
+		header Cache-Control "no-cache"
+		@manifest path /app.webmanifest
+		header @manifest Content-Type application/manifest+json
+		file_server
+	}
+}
+```
+
+Ajuste os valores padrão no exemplo ou defina as variáveis no ambiente do serviço Caddy.
 
 | Variável | Padrão do exemplo | Uso |
 | --- | --- | --- |
