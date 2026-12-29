@@ -36,10 +36,12 @@ O código de vinculação é temporário. Não o envie por chat, não compartilh
   <a href="imagens/mensagem.png"><img src="imagens/mensagem.png" width="40%" alt="Mensagem fictícia aberta, com ícone de cópia e lixeira"></a>
 </p>
 
-A caixa mostra a quantidade de mensagens e organiza as entregas por tópico. Todas as mensagens expiram no servidor **60 segundos após a publicação**. Abrir a mensagem não renova o prazo.
+A caixa mostra a quantidade de mensagens e organiza as entregas por tópico. O prazo de cada mensagem começa no horário da publicação. O servidor fixa esse prazo no envio. Alterações posteriores no tópico e novas leituras não mudam o vencimento.
 
-- **Leitura única · 60 s** permite um único resgate em toda a caixa. Abra quando puder ler a mensagem inteira.
-- **Disponível por 60 s** permite reabrir a mensagem até o vencimento.
+- **Leitura única · 2 min** indica um único resgate em toda a caixa em até dois minutos, como no teste administrativo.
+- **Disponível por 24 h** permite reabrir a mensagem até 24 horas após o envio. Esse é o prazo inicial do tópico `private`.
+
+Os prazos acima são exemplos. Se o servidor não informar a validade, a caixa exibe somente o modo de leitura.
 
 O texto aberto permanece na tela por até **30 segundos** e desaparece antes disso se você mudar de janela ou aplicativo.
 
