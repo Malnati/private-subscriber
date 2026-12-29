@@ -129,7 +129,10 @@ export async function browser(options = {}) {
       "clearInterval",
     ],
   });
-  dom = new JSDOM(html, { url: "https://" + host, pretendToBeVisual: true });
+  dom = new JSDOM(html, {
+    url: "https://" + host + "/" + (options.search ?? ""),
+    pretendToBeVisual: true,
+  });
   const { window } = dom;
   const { document, navigator, sessionStorage } = window;
   const listeners = vi.spyOn(document, "addEventListener");
@@ -145,6 +148,7 @@ export async function browser(options = {}) {
   };
   const location = {
     origin: window.location.origin,
+    search: window.location.search,
     hostname: host,
     reload: vi.fn(),
   };

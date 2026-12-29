@@ -1,6 +1,40 @@
 import { expect, it, vi } from "vitest";
 import { browser, device, header, reject, server } from "./browser.js";
 
+const search = `?provider=${server}/`;
+
+it("salva o servidor do link, limpa a URL e aguarda o convite", async () => {
+  const app = await browser({ server, search });
+  expect(app.indexedDB.data.get("server")).toBe(server);
+  expect(app.feedback()).toContain("Servidor configurado: " + server);
+  expect(app.window.location.search).toBe("");
+  expect(app.get("code").value).toBe("");
+  expect(app.fetch).toHaveBeenCalledOnce();
+});
+
+it.each([undefined, "https://outro.example"])(
+  "recusa o link se o servidor anunciado for %s",
+  async (address) => {
+    const app = await browser({ server: address, search });
+    expect(app.indexedDB.store.put).not.toHaveBeenCalled();
+    expect(app.feedback()).toContain("Servidor indisponível");
+  },
+);
+
+it.each([
+  { search: "?provider=https://outro.example/" },
+  { search: search + "&provider=https://outro.example/" },
+  { search, linked: true },
+  { search, stored: { server } },
+  { search, stored: { server: "https://outro.example" } },
+])(
+  "ignora outro provedor e preserva vínculos e configurações %#",
+  async (options) => {
+    const app = await browser({ server, ...options });
+    expect(app.indexedDB.store.put).not.toHaveBeenCalled();
+  },
+);
+
 it("inicia sem credenciais, cria a loja e registra o worker na raiz", async () => {
   const app = await browser();
   expect(app.fetch).toHaveBeenCalledExactlyOnceWith("/reader.json", {

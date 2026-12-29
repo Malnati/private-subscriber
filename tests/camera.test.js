@@ -36,18 +36,23 @@ it("lê o convite localmente, encerra a câmera e limpa o código após 60 s", a
   expect(app.fetch).toHaveBeenCalledOnce();
 });
 
-it("configura o servidor autorizado sem consumir o convite", async () => {
-  const app = await scan(server, { server });
-  expect(app.indexedDB.data.get("server")).toBe(server);
-  expect(app.feedback()).toContain(server);
-  expect(app.get("code").value).toBe("");
-  expect(app.get("pair").disabled).toBe(false);
-});
+it.each([server, `https://caixa.example.org/?provider=${server}/`])(
+  "configura o servidor autorizado sem consumir o convite %#",
+  async (qr) => {
+    const app = await scan(qr, { server });
+    expect(app.indexedDB.data.get("server")).toBe(server);
+    expect(app.feedback()).toContain(server);
+    expect(app.get("code").value).toBe("");
+    expect(app.get("pair").disabled).toBe(false);
+  },
+);
 
 it.each([
   [server, undefined],
   [server, "https://outro.example"],
   ["https://outro.example", "https://outro.example"],
+  [`https://outro.example/?provider=${server}/`, server],
+  ["https://caixa.example.org/?provider=https://outro.example/", server],
   ["inválido", server],
 ])("recusa QR não autorizado ou malformado %#", async (qr, address) => {
   const app = await scan(qr, { server: address });

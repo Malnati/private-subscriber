@@ -766,6 +766,8 @@ function xe() {
 }
 a("code").oninput = xe;
 const serverHeader = "X-Private-Topic-Server";
+const topicServer = "https://private-topic.aneety.com";
+const providerQuery = "?provider=" + topicServer + "/";
 let availableServer, selectedServer;
 
 function serverNotice() {
@@ -776,12 +778,12 @@ function serverNotice() {
   );
 }
 
-async function saveServer(address) {
+async function saveServer() {
   A = true;
   a("pair").disabled = a("scan").disabled = true;
   try {
-    await oe("server", address);
-    selectedServer = address;
+    await oe("server", topicServer);
+    selectedServer = topicServer;
     serverNotice();
   } catch {
     l(
@@ -798,10 +800,10 @@ de(document, (e) => {
   if (
     !s &&
     !A &&
-    e === availableServer &&
-    e === "https://private-topic.aneety.com"
+    availableServer === topicServer &&
+    (e === topicServer || e === location.origin + "/" + providerQuery)
   ) {
-    void saveServer(e);
+    void saveServer();
     return true;
   }
   return he.test(e)
@@ -854,7 +856,13 @@ async function ke() {
     if (expected && storedDevice?.id !== expected) throw Error();
   }
   s = storedDevice;
-  if (selectedServer && !s) serverNotice();
+  if (!s) {
+    if (selectedServer) serverNotice();
+    else if (location.search === providerQuery) {
+      if (availableServer === topicServer) await saveServer();
+      else l("Servidor indisponível. Confira o endereço com o operador.", true);
+    }
+  }
   if (!d.rpId && s && window.sessionStorage.getItem("new-device") === s.id) {
     let t = await I("status", { device: s.id }),
       o = JSON.parse(await B(s.key, t.envelope));
