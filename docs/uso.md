@@ -13,6 +13,19 @@ Você precisa do endereço HTTPS fornecido pelo administrador, de um aparelho co
 
 Abra pelo ícone com o sino verde. Dependendo da tela, o nome exibido pode ser **Notifications**, **Notifications Admin** ou **Admin**. Confira o domínio informado pelo administrador antes de inserir qualquer código.
 
+## Navegar pelo menu inferior
+
+<p align="center">
+  <a href="imagens/providers.png"><img src="imagens/providers.png" width="40%" alt="Providers com o servidor e o identificador do aparelho"></a>
+  <a href="imagens/caixa.png"><img src="imagens/caixa.png" width="40%" alt="Topics com a lista de tópicos, inclusive um sem mensagens"></a>
+</p>
+
+- **Providers** mostra o servidor cadastrado por link ou QR Code. Se você vinculou o aparelho diretamente pelo convite, aparece o servidor padrão informado pelo app. A instalação atual aceita um servidor por vez.
+- **Câmera** fica no centro da barra, nas duas telas. Use-a para ler o servidor ou o convite. Em um aparelho já vinculado, ler o QR do mesmo servidor abre Providers. Um novo convite não substitui a chave existente.
+- **Topics** mostra os tópicos autorizados após a aprovação, inclusive os que têm zero mensagens. Ao sair da lista ou abrir a câmera, o app oculta a mensagem aberta.
+
+Ao abrir o app pela primeira vez, você verá **Providers**. Depois de vincular o aparelho, o app abre em **Topics**.
+
 ## Vincular o aparelho
 
 <p align="center">
@@ -58,7 +71,7 @@ Se preferir, recuse a permissão e consulte o app manualmente. No iPhone, abra o
 
 ## Trocar ou perder o aparelho
 
-- **Com o aparelho em mãos**, peça primeiro a revogação do identificador no terminal. Depois, no app, toque em **Remover deste aparelho** e confirme. Para trocar de aparelho, faça uma nova vinculação no destino.
+- **Com o aparelho em mãos**, peça primeiro a revogação do identificador no terminal. Depois, abra **Providers**, toque em **Remover deste aparelho** e confirme. Para trocar de aparelho, faça uma nova vinculação no destino.
 - **Se perdeu o aparelho**, solicite a revogação imediatamente ao administrador. A remoção local da chave e a revogação no servidor são operações distintas.
 
 ## Problemas frequentes

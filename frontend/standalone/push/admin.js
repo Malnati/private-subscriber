@@ -62,8 +62,9 @@ function ce(e, t, o, n) {
       }
       (w.length && c.append(H), y.append(c));
     }
-    ((t.textContent =
-      S === 0
+    ((t.textContent = !f.size
+      ? "Nenhum tópico disponível. Nenhuma mensagem na caixa. Confira o cadastro com o administrador."
+      : S === 0
         ? "Nenhuma mensagem dispon\xEDvel"
         : S === 1
           ? "1 mensagem"
@@ -85,6 +86,7 @@ function de(e, t, o = () => import("./decoder.js")) {
     ((T.hidden = !c),
       (e.querySelector("main").inert = c),
       (e.querySelector("header").inert = c),
+      (i("providers-tab").disabled = i("topics-tab").disabled = c),
       (h.textContent = v),
       r.setAttribute("aria-expanded", String(c)),
       r.setAttribute("aria-label", c ? "Fechar c\xE2mera" : "Ler QR Code"),
@@ -319,9 +321,13 @@ var a = (e) => document.getElementById(e),
   C = fe(a("message"), a("inbox"), window, () => {
     ((P = null), a("copy-result") && (a("copy-result").textContent = ""));
   }),
-  l = (e, t = !1) => {
-    ((a("feedback").textContent = e),
-      a("feedback").classList.toggle("error", t));
+  l = (message, error = false, section = null) => {
+    temporaryNotice = false;
+    feedbackPage = section;
+    const feedback = a("feedback");
+    feedback.textContent = message;
+    feedback.classList.toggle("error", error);
+    feedback.hidden = !!section && section !== page;
   },
   x = !1,
   W,
@@ -388,20 +394,79 @@ async function I(e, t) {
   if (!o.ok) throw Error();
   return o.json();
 }
-function $() {
-  a("pairing").hidden = !!s;
-  let e = !!d.rpId;
-  ((a("scan").hidden = !!s),
-    (a("settings").hidden = a("reader").hidden = !s || (e && !x)),
-    e && (a("identity").hidden = !s),
-    (a("device").textContent = e ? "" : s?.id || ""));
+let page, feedbackPage, temporaryNotice;
+
+function showTemporaryNotice(message) {
+  l(message, false, page);
+  temporaryNotice = true;
 }
+
+let navigationVersion = 0;
+
+function renderProvider() {
+  // A device paired without a public QR uses the server announced by the reader.
+  const address = selectedServer || (s && availableServer);
+  const list = a("provider-list");
+  list.replaceChildren();
+  a("provider-empty").hidden = !!address;
+  if (address) {
+    const row = document.createElement("li");
+    row.textContent = address;
+    list.append(row);
+  }
+}
+
+function showPage(name, focus = true) {
+  if (page !== name) {
+    navigationVersion++;
+    ae();
+  }
+  page = name;
+  a("feedback").hidden = !!feedbackPage && feedbackPage !== page;
+  for (const id of ["providers", "topics"]) {
+    const tab = a(id + "-tab");
+    a(id).hidden = id !== page;
+    if (id === page) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  }
+  a("page-title").textContent = page === "providers" ? "Providers" : "Topics";
+  a("page-description").textContent =
+    page === "providers"
+      ? "Confira o servidor e o vínculo deste aparelho."
+      : "Cada leitura exige sua chave de acesso. O conteúdo desaparece ao sair ou após 30 segundos.";
+  renderProvider();
+  $();
+  if (focus) {
+    a("page-title").focus({ preventScroll: true });
+    document.documentElement.scrollTop = 0;
+  }
+}
+
+for (const name of ["providers", "topics"]) {
+  a(name + "-tab").onclick = () => showPage(name);
+}
+
+function $() {
+  const providers = page === "providers";
+  a("pairing").hidden = !providers || !!s;
+  a("reader").hidden = !s || !x;
+  a("topics-note").hidden = !!s && x;
+  a("topics-note").textContent = !s
+    ? "Vincule o aparelho em Providers para consultar os tópicos."
+    : "Os tópicos aparecem após a confirmação do vínculo pelo servidor.";
+  a("settings").hidden = providers || !s || !x;
+  a("identity").hidden = !s || (!providers && x);
+  a("approval-hint").hidden = x;
+  if (!s) a("device").textContent = "";
+}
+
 async function Ie(e) {
   let t = s;
   if (!t || !d.rpId || document.hidden) return;
   let o = await I("status", { device: t.id });
   if (s !== t || document.hidden || e !== E) return;
   if (o.missing) {
+    a("device").textContent = "";
     ((x = !1),
       $(),
       te(),
@@ -434,6 +499,8 @@ async function Ie(e) {
         n.approved &&
         l(
           "\u{1F510} Toque em uma mensagem e confirme sua identidade para ler.",
+          false,
+          "topics",
         ),
       (_ = !1),
       (x = n.approved),
@@ -481,7 +548,9 @@ function we() {
   (ae(), ge(), document.removeEventListener("click", ie), !K && !A && (D = !1));
 }
 function ae() {
-  (C.hide(), (a("code").value = ""));
+  C.hide();
+  a("code").value = "";
+  if (temporaryNotice) l("");
 }
 async function X() {
   try {
@@ -540,6 +609,7 @@ Q(
   "Confira a conex\xE3o e a chave de acesso. Solicite outro c\xF3digo pelo terminal privado e repita em 60 segundos.",
 );
 async function Y(e, t = {}) {
+  const startedOn = navigationVersion;
   let o,
     n = await ee(
       I,
@@ -548,7 +618,10 @@ async function Y(e, t = {}) {
       s.key,
       { device: s.id, ...t },
       () => {
-        (F(), (o = C.version()));
+        F();
+        // Do not verify a one-time read after leaving the list during WebAuthn.
+        if (e === "read" && startedOn !== navigationVersion) throw Error();
+        o = C.version();
       },
       d.rpId,
     );
@@ -573,7 +646,7 @@ async function Y(e, t = {}) {
             r &&
               (await I("ack", { device: s.id, id: t.id, receipt: r.receipt })),
             C.version() === o &&
-              l(
+              showTemporaryNotice(
                 "\u{1F4E9} Entrega aberta. Voc\xEA pode copiar ou excluir a mensagem.",
               ))
           : l(
@@ -710,7 +783,7 @@ Q(
       await X(),
       d.rpId && ((x = !1), te(), ge()),
       (s = null),
-      $(),
+      showPage("providers"),
       l(
         "\u{1F511} Chave local apagada. Confira a revoga\xE7\xE3o pelo terminal antes de cadastrar outro aparelho.",
       ));
@@ -775,6 +848,8 @@ function serverNotice() {
     "Servidor configurado: " +
       selectedServer +
       ". Leia o convite do terminal para vincular o aparelho.",
+    false,
+    "providers",
   );
 }
 
@@ -784,6 +859,7 @@ async function saveServer() {
   try {
     await oe("server", topicServer);
     selectedServer = topicServer;
+    renderProvider();
     serverNotice();
   } catch {
     l(
@@ -798,12 +874,18 @@ async function saveServer() {
 
 de(document, (e) => {
   if (
-    !s &&
     !A &&
     availableServer === topicServer &&
     (e === topicServer || e === location.origin + "/" + providerQuery)
   ) {
-    void saveServer();
+    showPage("providers", page !== "providers");
+    if (s)
+      l(
+        "Servidor já vinculado. Consulte as mensagens em Topics.",
+        false,
+        "providers",
+      );
+    else void saveServer();
     return true;
   }
   return he.test(e)
@@ -812,15 +894,19 @@ de(document, (e) => {
           "[AVISO] Verifique o aparelho j\xE1 cadastrado e revogue a chave antiga antes de cadastrar outra.",
         ),
         !0)
-      : ((a("code").value = e),
+      : (showPage("providers", page !== "providers"),
+        (a("code").value = e),
         xe(),
-        l(
+        showTemporaryNotice(
           "\u2705 C\xF3digo lido. Toque em Criar chave de acesso antes do vencimento.",
         ),
         !0)
     : !1;
 });
-a("scan").addEventListener("click", ae);
+a("scan").addEventListener("click", () => {
+  navigationVersion++;
+  ae();
+});
 me(
   window,
   matchMedia("(display-mode: standalone)").matches || navigator.standalone,
@@ -878,9 +964,10 @@ async function ke() {
       window.history.replaceState(null, "", "/"),
       ne());
   }
+  showPage(s ? "topics" : "providers", false);
+  a("navigation").hidden = a("scan").hidden = false;
   if (
-    ($(),
-    d.rpId &&
+    (d.rpId &&
       !("serviceWorker" in navigator) &&
       N("\u{1F515} Avisos indispon\xEDveis. Voc\xEA pode ler pela caixa."),
     "serviceWorker" in navigator)

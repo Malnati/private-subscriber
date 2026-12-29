@@ -28,6 +28,9 @@ O Vitest carrega o HTML real em JSDOM. A suíte simula rede, IndexedDB, WebAuthn
 | Inicialização e retomada | Origem divergente, iframe, transação indisponível e dispositivo inesperado |
 | Instalação | Diálogo cancelado ou indisponível |
 | Convite por câmera ou digitação | Permissão negada, tempo esgotado, código inválido e captura tardia |
+| Providers | Servidor ausente ou divergente, persistência abortada e remoção cancelada |
+| Topics | Vínculo pendente ou revogado, lista vazia e consulta indisponível |
+| Câmera e troca de tela | Captura cancelada, convite em aparelho vinculado e confirmação tardia da chave ou da leitura |
 | Seleção do servidor | Endereço divergente, servidor não autorizado e gravação abortada |
 | Vinculação com passkey | Domínio incorreto, cancelamento, identificador divergente e erro de persistência |
 | Confirmação e atualização da caixa | Prova recusada, vínculo ausente e resposta obsoleta |

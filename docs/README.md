@@ -7,9 +7,10 @@ Para receber mensagens no celular, siga o [guia do usuário](uso.md). Para publi
 ## Usar o aplicativo
 
 1. [Instalar no iPhone, iPad ou Android](uso.md#instalar)
-2. [Vincular o aparelho com o código do terminal](uso.md#vincular-o-aparelho)
-3. [Ler, copiar e excluir mensagens](uso.md#ler-copiar-e-excluir)
-4. [Ativar ou desativar avisos](uso.md#avisos)
+2. [Usar Providers, a câmera e Topics](uso.md#navegar-pelo-menu-inferior)
+3. [Vincular o aparelho com o código do terminal](uso.md#vincular-o-aparelho)
+4. [Ler, copiar e excluir mensagens](uso.md#ler-copiar-e-excluir)
+5. [Ativar ou desativar avisos](uso.md#avisos)
 
 Se perdeu o celular ou vai trocá-lo, veja [como solicitar a revogação do aparelho](uso.md#trocar-ou-perder-o-aparelho). Para dificuldades com a câmera, o código ou a leitura, consulte [problemas frequentes](uso.md#problemas-frequentes).
 
