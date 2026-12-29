@@ -1,0 +1,577 @@
+/* src/frontend/style.css */
+@import "@fontsource-variable/inter/index.css";
+.nt {
+  font:
+    14px/1.5 "Inter Variable",
+    sans-serif;
+  color: #142340;
+  background: #f5f7fb;
+  min-height: 100dvh;
+  --blue: #2456dc;
+  --line: #dce2ed;
+}
+.nt * {
+  box-sizing: border-box;
+}
+.nt .staging {
+  padding: 6px 12px;
+  color: #693500;
+  background: #ffedc5;
+  font-size: 13px;
+  text-align: center;
+}
+.nt header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.nt .bar,
+.nt main {
+  width: min(1120px, 92%);
+  margin: auto;
+}
+.nt .bar,
+.nt .identity,
+.nt .actions,
+.nt .bar > strong,
+.nt h2,
+.nt small,
+.nt button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nt .bar,
+.nt .actions {
+  justify-content: space-between;
+}
+.nt .bar {
+  height: 74px;
+}
+.nt .bar > strong {
+  font-size: 20px;
+  letter-spacing: -0.7px;
+}
+.nt .logo,
+.nt .signal {
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  width: 38px;
+  height: 38px;
+  background: var(--blue);
+  color: white;
+}
+.nt .signal {
+  background: #e8efff;
+  color: var(--blue);
+  width: 64px;
+  height: 64px;
+  margin-bottom: 28px;
+  border-radius: 18px;
+}
+.nt .account-menu {
+  position: relative;
+}
+.nt .account-menu > button {
+  width: 44px;
+}
+.nt .account-menu > button[aria-expanded="true"] {
+  color: var(--blue);
+  background: #e8efff;
+}
+.nt .account {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(280px, 92vw);
+  padding: 6px;
+  border: 1px solid var(--line);
+  background: white;
+  box-shadow: 0 12px 30px #1423401a;
+  border-radius: 12px;
+  animation: nt-show 0.15s ease-out;
+}
+.nt .identity {
+  padding: 10px 12px 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.nt .identity svg {
+  flex-shrink: 0;
+}
+.nt .account button {
+  justify-content: flex-start;
+  padding-inline: 12px;
+  width: 100%;
+}
+.nt .login {
+  display: grid;
+  grid-template-columns: minmax(0, 430px) minmax(0, 540px);
+  justify-content: center;
+  align-items: start;
+  gap: 32px;
+  padding: 42px 0;
+}
+.nt .login form {
+  padding: 38px;
+  display: grid;
+  gap: 18px;
+  box-shadow: 0 12px 40px #1935650a;
+}
+.nt .login h1,
+.nt .login p,
+.nt .login .signal {
+  margin: 0;
+}
+.nt .login h1 {
+  font-size: 27px;
+  margin-bottom: -10px;
+}
+.nt .login form button {
+  margin-top: 8px;
+}
+.nt .guide-link {
+  color: var(--blue);
+  text-align: center;
+  text-underline-offset: 3px;
+}
+.nt .workspace {
+  padding: 42px 0 64px;
+}
+.nt h1,
+.nt h2,
+.nt p {
+  margin: 0;
+}
+.nt h1 {
+  font-size: 32px;
+  line-height: 1.26;
+  letter-spacing: -1.1px;
+  font-weight: 680;
+}
+.nt p,
+.nt small,
+.nt .account {
+  color: #536580;
+}
+.nt p {
+  margin: 7px 0 25px;
+  font-size: 15px;
+}
+.nt small {
+  font-size: 13px;
+}
+.nt .columns {
+  display: grid;
+  grid-template-columns: 1.4fr minmax(395px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.nt form,
+.nt .guide {
+  min-width: 0;
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  animation: nt-show 0.26s ease-out;
+}
+.nt h2 {
+  padding: 21px 26px;
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  font-weight: 640;
+}
+.nt h2 svg {
+  color: var(--blue);
+  width: 20px;
+  flex-shrink: 0;
+}
+.nt fieldset {
+  border: 0;
+  margin: 0;
+  padding: 24px 26px 26px;
+  display: grid;
+  gap: 21px;
+  min-width: 0;
+}
+.nt .row {
+  display: flex;
+  gap: 16px;
+}
+.nt label {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  color: #2d3d59;
+  font-weight: 570;
+  font-size: 13px;
+}
+.nt input,
+.nt select,
+.nt textarea,
+.nt button {
+  border: 1px solid #cdd6e4;
+  border-radius: 8px;
+  padding: 11px 12px;
+  min-height: 44px;
+  color: #172541;
+  background: white;
+  font:
+    400 14px/1.45 "Inter Variable",
+    sans-serif;
+  min-width: 0;
+  width: 100%;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.nt textarea {
+  resize: vertical;
+}
+.nt input::placeholder {
+  color: #64748b;
+}
+.nt :focus-visible {
+  outline: 3px solid #92b3ff;
+  outline-offset: 2px;
+}
+.nt button {
+  background: var(--blue);
+  color: white;
+  cursor: pointer;
+  justify-content: center;
+  border-color: transparent;
+  font-weight: 600;
+  padding-inline: 16px;
+}
+.nt button:hover {
+  background: #153ead;
+}
+.nt button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.nt .actions {
+  flex-wrap: wrap;
+}
+.nt .actions button,
+.nt .quiet {
+  width: auto;
+}
+.nt .quiet {
+  background: none;
+  color: #40506a;
+  padding-inline: 8px;
+}
+.nt .quiet:hover {
+  background: #eef2fa;
+}
+.nt .danger {
+  color: #b7293b;
+}
+.nt [role="alert"],
+.nt [role="status"] {
+  background: #e6f7ee;
+  color: #126242;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  animation: nt-show 0.2s ease-out;
+}
+.nt [role="alert"] {
+  color: #a72434;
+  background: #ffeff1;
+}
+@keyframes nt-show {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.nt .delivery {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.nt .guide {
+  scroll-margin-top: 16px;
+  container-type: inline-size;
+}
+.nt .guide-body {
+  padding: 20px 26px 26px;
+}
+.nt .guide p,
+.nt .guide h3,
+.nt .guide dl,
+.nt .guide dd {
+  margin: 0;
+}
+.nt .downloads {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin: 16px 0 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.nt .stores {
+  display: grid;
+  gap: 10px;
+  flex: 1;
+}
+.nt .stores a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: white;
+  background: #142340;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+.nt .stores a:hover {
+  background: var(--blue);
+}
+.nt .stores small {
+  color: #e1eaff;
+  font-weight: 400;
+}
+.nt .guide ol {
+  padding-left: 22px;
+  margin: 8px 0 16px;
+  line-height: 1.7;
+}
+.nt .guide li::marker {
+  color: var(--blue);
+  font-weight: 600;
+}
+.nt .guide dl {
+  padding: 0 14px;
+  background: #f5f7fb;
+  border-radius: 10px;
+}
+.nt .guide dl > div {
+  padding: 10px 0;
+  position: relative;
+}
+.nt .guide dl > div + div {
+  border-top: 1px solid var(--line);
+}
+.nt .guide dt {
+  color: #435570;
+  font-size: 13px;
+  font-weight: 600;
+}
+.nt .guide code {
+  display: block;
+  margin-right: 94px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.nt .guide button {
+  position: absolute;
+  right: -6px;
+  top: 8px;
+  gap: 5px;
+  color: var(--blue);
+}
+.nt .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.nt .copy-error {
+  color: #a72434;
+  margin-top: 8px;
+}
+.nt .guide .warning {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-top: 16px;
+  border-radius: 8px;
+  background: #fff6df;
+  color: #764300;
+  font-size: 14px;
+}
+.nt .warning svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.nt .warning + p {
+  margin-top: 16px;
+}
+@container (max-width: 435px) {
+  .nt .guide-body {
+    padding: 18px;
+  }
+  .nt .downloads {
+    gap: 10px;
+  }
+  .nt .stores a {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+}
+@container (max-width: 374px) {
+  .nt .downloads {
+    flex-direction: column;
+  }
+  .nt .stores {
+    width: 100%;
+  }
+  .nt .guide code {
+    margin: 4px 0 0;
+  }
+  .nt .guide dl > div {
+    padding-block: 14px;
+  }
+  .nt .guide button {
+    top: 1px;
+  }
+}
+@media (max-width: 900px) {
+  .nt .columns,
+  .nt .login {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nt main.login,
+  .nt main.workspace {
+    max-width: 650px;
+  }
+}
+@media (max-width: 560px) {
+  .nt .row {
+    flex-direction: column;
+  }
+  .nt fieldset,
+  .nt h2 {
+    padding: 18px;
+  }
+  .nt .login form {
+    padding: 24px;
+  }
+  .nt .login {
+    padding-top: 24px;
+    gap: 24px;
+  }
+  .nt h1 {
+    font-size: 26px;
+  }
+  .nt .workspace {
+    padding-top: 28px;
+  }
+  .nt .actions button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.nt .tutorial {
+  width: min(520px, 94vw);
+  max-width: none;
+  max-height: 90dvh;
+  padding: clamp(16px, 5vw, 28px);
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px #14234030;
+  color: inherit;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.nt .tutorial::backdrop {
+  background: #14234099;
+}
+.nt .tutorial-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nt .tutorial-controls button {
+  width: auto;
+  padding-inline: 10px;
+  gap: 6px;
+}
+.nt .tutorial-controls button:disabled {
+  cursor: default;
+}
+.nt .tutorial progress {
+  display: block;
+  width: 100%;
+  margin: 14px 0;
+  height: 8px;
+  accent-color: var(--blue);
+}
+.nt .tutorial-art {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 14px 0;
+  background: #edf3ff;
+  color: var(--blue);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  animation: nt-show 0.18s ease-out;
+}
+.nt .tutorial-art span {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #253d72;
+}
+.nt .tutorial-art span svg {
+  width: 48px;
+  height: 48px;
+  padding: 10px;
+  color: var(--blue);
+  border-radius: 14px;
+  background: white;
+}
+.nt .tutorial-art span:last-child svg {
+  background: var(--blue);
+  color: white;
+}
+.nt .tutorial-art > svg {
+  margin-bottom: 24px;
+}
+.nt .tutorial h2 {
+  padding: 6px 0;
+  font-size: 22px;
+  border: 0;
+}
+.nt .tutorial p {
+  margin: 6px 0 16px;
+}
+.nt .tutorial .tutorial-hint {
+  padding-left: 12px;
+  border-left: 3px solid #b6ccff;
+  font-size: 14px;
+  color: #253d72;
+}
+@media (max-width: 380px) {
+  .nt .bar > strong {
+    gap: 6px;
+    font-size: 16px;
+  }
+  .nt .tutorial-controls button {
+    padding-inline: 6px;
+  }
+}

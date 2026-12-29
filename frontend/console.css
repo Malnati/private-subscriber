@@ -1,0 +1,446 @@
+.nt .console {
+  width: min(1240px, 94%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 38px;
+  padding: 32px 0 64px;
+}
+.nt .console nav {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding-top: 4px;
+}
+.nt .console nav button {
+  justify-content: flex-start;
+  padding: 12px 14px;
+  width: 100%;
+  font-weight: 550;
+  gap: 12px;
+  white-space: nowrap;
+}
+.nt .console nav [aria-current] {
+  background: #e5edff;
+  color: #1949cc;
+  font-weight: 650;
+}
+.nt .desk,
+.nt .surface {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.nt .desk {
+  animation: nt-show 0.18s ease-out;
+}
+.nt .desk .surface {
+  padding: 0;
+}
+.nt .surface > .actions h2 {
+  border: 0;
+  padding: 0;
+}
+.nt .numbers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding-block: 22px;
+  margin-bottom: 12px;
+}
+.nt .numbers div {
+  padding: 0 22px;
+  color: #536580;
+}
+.nt .numbers div + div {
+  border-left: 1px solid var(--line);
+}
+.nt .numbers strong {
+  display: block;
+  color: #142340;
+  font-size: 30px;
+  font-weight: 650;
+  margin-top: 3px;
+}
+.nt .tools,
+.nt .listing article,
+.nt .listing article > div + div,
+.nt .pending,
+.nt .check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.nt .tools button,
+.nt .surface > button,
+.nt .listing button,
+.nt .pending button,
+.nt .reveal button {
+  width: auto;
+  justify-self: start;
+}
+.nt .search {
+  position: relative;
+  max-width: 350px;
+  min-width: 156px;
+}
+.nt .search svg {
+  position: absolute;
+  top: 14px;
+  left: 13px;
+  color: #536580;
+}
+.nt .search input {
+  padding-left: 38px;
+}
+.nt .check {
+  justify-content: flex-start;
+}
+.nt .check input {
+  width: 18px;
+  min-height: auto;
+  height: 18px;
+}
+.nt .scroll,
+.nt .listing:not(:empty),
+.nt .reveal {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.nt .scroll {
+  overflow: auto;
+  max-height: 65vh;
+}
+.nt .scroll table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 13px;
+}
+.nt .scroll td,
+.nt .scroll th {
+  padding: 14px 18px;
+  white-space: nowrap;
+}
+.nt .scroll th {
+  font-weight: 600;
+  background: white;
+}
+.nt .scroll thead th {
+  background: #edf1f8;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.nt .scroll th:first-child {
+  position: sticky;
+  left: 0;
+  max-width: 200px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.nt .scroll thead th:first-child {
+  z-index: 2;
+}
+.nt .scroll tbody tr + tr > * {
+  border-top: 1px solid var(--line);
+}
+.nt .scroll select {
+  min-width: 160px;
+  padding: 8px;
+}
+.nt .scroll small {
+  font-weight: 400;
+  margin-top: 4px;
+}
+.nt .listing article,
+.nt .editor,
+.nt .reveal {
+  padding: 18px 22px;
+  overflow-wrap: anywhere;
+}
+.nt .listing article + article {
+  border-top: 1px solid var(--line);
+}
+.nt .listing strong {
+  font-size: 16px;
+}
+.nt .listing small {
+  margin: 4px 0;
+}
+.nt .surface .quiet:not(.danger) {
+  color: var(--blue);
+}
+.nt .editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 18px;
+}
+.nt .editor select[multiple] {
+  min-height: 110px;
+}
+.nt .desk > .pending {
+  margin: 0;
+}
+.nt .desk .workspace {
+  padding: 0;
+  width: 100%;
+  max-width: none;
+}
+.nt .workspace input[readonly],
+.nt .workspace select:disabled {
+  background: #f5f7fb;
+  color: #435570;
+}
+.nt .desk .workspace .columns {
+  grid-template-columns: minmax(0, 1.3fr) minmax(350px, 1fr);
+}
+.nt .reveal code {
+  user-select: all;
+  display: block;
+  padding: 14px;
+  background: #f5f7fb;
+}
+.nt .empty,
+.nt .listing:empty:after {
+  display: block;
+  padding: 22px;
+  margin: 0;
+  color: #536580;
+}
+.nt .listing:empty:after {
+  content: "Nenhum registro encontrado.";
+}
+.nt .empty + .listing:empty {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .nt .console {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 12px 0 36px;
+  }
+  .nt .console nav {
+    display: flex;
+    overflow: auto;
+    padding-bottom: 8px;
+  }
+  .nt .console nav button {
+    flex: none;
+    width: auto;
+  }
+}
+@media (max-width: 860px) {
+  .nt .desk .workspace .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .nt .console {
+    width: 92%;
+  }
+  .nt .desk > .actions button,
+  .nt .surface > .actions button {
+    width: auto;
+  }
+  .nt .numbers {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 16px;
+  }
+  .nt .numbers div {
+    padding: 0 14px;
+  }
+  .nt .numbers div:nth-child(3) {
+    border: 0;
+  }
+  .nt .editor {
+    grid-template-columns: 1fr;
+  }
+  .nt .scroll th:first-child {
+    max-width: 124px;
+    min-width: 100px;
+  }
+  .nt .listing article {
+    padding: 16px;
+  }
+  .nt .scroll td,
+  .nt .scroll th {
+    padding: 12px;
+  }
+}
+.nt .console summary {
+  cursor: pointer;
+  color: #344a68;
+  padding: 10px 0;
+}
+.nt .scroll td {
+  vertical-align: top;
+}
+@media (max-width: 640px) {
+  .nt .console nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .nt .console nav button {
+    padding: 8px;
+    gap: 7px;
+    font-size: 13px;
+    width: 100%;
+  }
+  .nt .matrix {
+    max-height: none;
+    overflow: visible;
+  }
+  .nt .matrix thead {
+    display: none;
+  }
+  .nt .matrix table,
+  .nt .matrix tbody,
+  .nt .matrix tr {
+    display: block;
+  }
+  .nt .matrix tbody th:first-child {
+    display: block;
+    background: #edf1f8;
+    position: static;
+    max-width: none;
+    border-radius: 10px 10px 0 0;
+  }
+  .nt .matrix td {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 1.3fr);
+    align-items: center;
+  }
+  .nt .matrix td:before {
+    content: attr(data-topic);
+    overflow-wrap: anywhere;
+  }
+  .nt .matrix td small {
+    grid-column: 2;
+  }
+  .nt .matrix td select {
+    min-width: 0;
+  }
+}
+@container (min-width: 780px) {
+  .nt .install-guide {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 34px;
+  }
+  .nt .install-guide .downloads {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border: 0;
+  }
+  .nt .install-guide .warning,
+  .nt .install-guide ol {
+    margin-block: 0;
+  }
+}
+.nt .mobile-test .guide-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px 34px;
+}
+.nt .mobile-test .actions,
+.nt .mobile-test [role] {
+  grid-column: 1/-1;
+}
+.nt .mobile-test .actions {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.nt .mobile-test .downloads {
+  margin-bottom: 0;
+  padding-bottom: 14px;
+}
+.nt .phone-steps details {
+  border-bottom: 1px solid var(--line);
+}
+.nt .phone-steps summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--blue);
+  font-weight: 600;
+}
+.nt .phone-steps details p {
+  margin-bottom: 12px;
+}
+.nt .phone-steps > p {
+  margin-top: 14px;
+}
+.nt .mobile-test dl {
+  margin-top: 14px;
+}
+.nt .mobile-test dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.nt .mobile-test code {
+  margin: 0;
+  flex: 1 1 120px;
+  white-space: pre-wrap;
+}
+.nt .mobile-test button {
+  position: static;
+  color: white;
+}
+.nt .mobile-test .quiet {
+  font-size: 13px;
+  padding: 6px;
+  min-height: 36px;
+}
+@container (max-width:780px) {
+  .nt .mobile-test .guide-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nt .mobile-test .quiet {
+    min-height: 44px;
+  }
+}
+.nt .pending-count {
+  margin-left: auto;
+  border-radius: 1rem;
+  background: #e5edff;
+  color: #1949cc;
+  padding: 2px 7px;
+  font-size: 12px;
+}
+.nt .listing details summary {
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 14px;
+}
+.nt .listing details[open] {
+  padding: 0 12px 10px;
+  margin-top: 8px;
+  background: #f5f7fb;
+  border-radius: 8px;
+}
+.nt .listing details ul {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+.nt .listing article > div {
+  min-width: 0;
+}
+.nt .listing article > div + div {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.nt .listing article > div + div button {
+  padding-inline: 9px;
+}
