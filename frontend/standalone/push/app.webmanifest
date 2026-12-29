@@ -1,6 +1,6 @@
 {
-  "name": "Notifications Admin",
-  "short_name": "Admin",
+  "name": "Private Messagens",
+  "short_name": "Private Messagens",
   "description": "Consulte entregas privadas com sua chave de acesso.",
   "id": "./",
   "scope": "./",

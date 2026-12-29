@@ -11,7 +11,7 @@ Você precisa do endereço HTTPS fornecido pelo administrador, de um aparelho co
 | iPhone ou iPad | Abra o endereço no Safari. Toque em **Compartilhar** e depois em **Adicionar à Tela de Início**. |
 | Android | Abra o endereço no Chrome. Toque em **Instalar** no app ou em **Instalar aplicativo** no menu do navegador. |
 
-Abra pelo ícone com o sino verde. Dependendo da tela, o nome exibido pode ser **Notifications**, **Notifications Admin** ou **Admin**. Confira o domínio informado pelo administrador antes de inserir qualquer código.
+Abra pelo ícone com o sino verde. O nome sugerido na instalação é **Private Messagens**. Em instalações antigas, o sistema pode conservar o nome anterior no ícone. Evite remover o app ou limpar os dados do site, pois você pode perder as chaves de leitura. Confira o domínio informado pelo administrador antes de inserir qualquer código.
 
 ## Desbloquear o aplicativo
 
@@ -23,7 +23,7 @@ Abra pelo ícone com o sino verde. Dependendo da tela, o nome exibido pode ser *
 
 1. **Abra pelo ícone.** A aba do navegador mostra as instruções de instalação. Mesmo que o app já esteja instalado, abra a versão da tela inicial.
 2. **Permita o uso da câmera.** O app consulta a permissão. Quando o navegador exige uma verificação com vídeo, o app libera a câmera assim que termina a verificação. Se negar o acesso, autorize a câmera nas configurações e toque em **Verificar câmera**.
-3. **Use a passkey.** Na primeira vez, siga a [vinculação](#vincular-o-aparelho) para criar a chave. A caixa só fica disponível após a aprovação. Nas próximas aberturas, confirme a identidade com o método oferecido pelo aparelho, como biometria ou PIN. Se cancelar, toque em **Desbloquear**.
+3. **Use a passkey.** Após liberar a câmera, confirme a criação da chave do aplicativo com a biometria ou o PIN. Se o sistema exigir um toque, use **Criar chave de acesso**. Quem já vinculou um Provider usa a chave existente. Solicite o convite para [vincular o aparelho](#vincular-o-aparelho) depois dessa etapa. A caixa só fica disponível após a aprovação. Nas próximas aberturas, confirme a identidade com o método oferecido pelo aparelho, como biometria ou PIN. Se cancelar, toque em **Desbloquear**.
 
 A sessão dura até **15 minutos**. Durante esse período, você pode ler outras mensagens e ativar os avisos sem repetir a autenticação. A mesma passkey abre todos os Providers vinculados. Se uma conexão falhar, toque em **Reconectar** para tentar de novo durante a sessão. Se o primeiro servidor falhar antes da abertura, escolha **Desbloquear via** outro servidor disponível.
 
@@ -62,7 +62,7 @@ Trocar a seleção em **Providers** limpa o convite em digitação. Sair de **To
 Para usar o Private Topic, [configure o servidor automaticamente](https://private-subscriber.aneety.com/?provider=https://private-topic.aneety.com/) ou leia o [QR Code público](https://github.com/Malnati/private-topic#readme) com a câmera do app. Confira se aparece **Servidor configurado: https://private-topic.aneety.com**. Se o link abrir no navegador e você usar o app instalado, leia o QR Code dentro do app. O convite privado continua obrigatório.
 
 1. Gere ou solicite um código de vinculação no terminal privado. Em até **60 segundos**, toque na câmera e leia o QR Code. Também é possível digitar os 32 caracteres em **Código do terminal**.
-2. Toque em **Criar chave de acesso** e siga a confirmação do aparelho. O sistema pode pedir biometria ou o PIN de desbloqueio.
+2. Toque em **Vincular Provider**. O app reutiliza a autenticação de abertura.
 3. Compare os **oito grupos** do identificador com os exibidos no terminal. Se algum grupo divergir, interrompa a operação.
 4. Conclua a aprovação no terminal em até **cinco minutos**. Mantenha o aplicativo aberto. A caixa aparece quando o leitor recebe a confirmação.
 

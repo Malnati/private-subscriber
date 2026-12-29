@@ -13,7 +13,9 @@
       content="default-src 'self'; script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; worker-src 'self'"
     />
     <link rel="manifest" href="./app.webmanifest" />
-    <title>Notifications</title>
+    <meta name="application-name" content="Private Messagens" />
+    <meta name="apple-mobile-web-app-title" content="Private Messagens" />
+    <title>Private Messagens</title>
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" href="./icon.svg" />
     <link rel="stylesheet" href="./style.css" />
@@ -22,7 +24,7 @@
   <body>
     <header>
       <div class="wrap">
-        <img width="44" height="44" src="./icon.svg" alt="" />Notifications
+        <img width="44" height="44" src="./icon.svg" alt="" />Private Messagens
         <button id="lock" hidden>Bloquear</button>
         <button id="install" hidden>Instalar</button>
       </div>
@@ -87,7 +89,7 @@
             autocapitalize="off"
             spellcheck="false"
           />
-          <button class="primary" id="pair">Criar chave de acesso</button>
+          <button class="primary" id="pair">Vincular Provider</button>
         </section>
         <div id="topics" hidden>
           <p class="card" id="topics-note" hidden></p>
@@ -199,7 +201,7 @@
           <button class="quiet" id="forget">Remover deste aparelho</button>
         </section>
       </div>
-      <footer>Notifications · Leitura protegida</footer>
+      <footer>Private Messagens · Leitura protegida</footer>
     </main>
     <aside id="scan-panel" hidden aria-label="Leitor de QR Code">
       <p id="scan-status" role="status" aria-live="polite"></p>

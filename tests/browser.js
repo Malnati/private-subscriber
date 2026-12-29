@@ -79,7 +79,12 @@ function storage(entries, failure) {
         failure === "abort" || (failure === "write" && mode === "readwrite");
       const before = new Map(data);
       queueMicrotask(() => {
-        if (abort) {
+        const targeted =
+          failure === "provider-write" &&
+          mode === "readwrite" &&
+          data.has("app-key") &&
+          before.has("app-key");
+        if (abort || targeted) {
           data.clear();
           before.forEach((value, key) => data.set(key, value));
           tx.onabort();
@@ -170,7 +175,7 @@ export async function browser(options = {}) {
   };
   navigator.standalone = options.ios;
   navigator.credentials = {
-    create: vi.fn().mockResolvedValue(credential),
+    create: options.create ?? vi.fn().mockResolvedValue(credential),
     get: options.authenticate ?? vi.fn().mockResolvedValue(credential),
   };
   navigator.clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
@@ -215,6 +220,21 @@ export async function browser(options = {}) {
       rpId: host,
       storage: "cofre",
       ...options.config,
+    }),
+    "app-start": (body) => challenge(!body.identity),
+    "app-finish": () => ({
+      identity: { credential: "-_8", key: "AQI=", counter: 0 },
+      device: device.id,
+      session: sessionToken,
+      expiresIn: 900,
+    }),
+    "app-logout": () => ({ ok: true }),
+    enroll: () => ({
+      envelope: envelope({
+        device: device.id,
+        session: sessionToken,
+        expiresIn: 900,
+      }),
     }),
     pair: () => challenge(true),
     unlock: () => challenge(false),

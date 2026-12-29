@@ -35,8 +35,8 @@ it.each([{ standalone: true }, { standalone: false, ios: true }])(
   "aceita abertura pelo ícone e restringe o primeiro acesso ao cadastro %#",
   async (options) => {
     const app = await browser(options);
-    expect(app.get("access").hidden).toBe(false);
-    expect(app.get("key-state").textContent).toMatch(/crie/i);
+    expect(app.get("access").hidden).toBe(true);
+    expect(app.get("key-state").textContent).toMatch(/confirmada/i);
     expect(app.get("pairing").hidden).toBe(false);
     expect(app.get("reader").hidden).toBe(true);
     expect(app.requests("status")).toHaveLength(0);
@@ -489,5 +489,144 @@ it.each(["tab", "camera"])(
     await settle();
     locked(app);
     expect(app.requests("logout")).toHaveLength(1);
+  },
+);
+
+it.each([
+  { cameraPermission: "prompt" },
+  { cameraPermission: "granted" },
+  { standalone: false, ios: true },
+])(
+  "cria a passkey antes do convite com câmera liberada %#",
+  async (options) => {
+    const app = await browser(options);
+    expect(app.navigator.credentials.create).toHaveBeenCalledOnce();
+    expect(app.navigator.credentials.get).not.toHaveBeenCalled();
+    expect(app.requests("app-finish")).toHaveLength(1);
+    expect(app.indexedDB.data.get("app-key").identity.credential).toBe("-_8");
+    expect(app.indexedDB.data.get("app-key").session).toBeUndefined();
+    expect(app.get("access").hidden).toBe(true);
+    expect(app.get("lock").hidden).toBe(false);
+    expect(app.get("pairing").hidden).toBe(false);
+    expect(app.requests("pair")).toHaveLength(0);
+    expect(app.requests("status")).toHaveLength(0);
+  },
+);
+it.each(["cancel", "rp", "storage", "server"])(
+  "não abre o app antes de validar e guardar a chave inicial após %s",
+  async (reason) => {
+    const app = await browser({
+      create: reason === "cancel" ? vi.fn(reject) : undefined,
+      dbFailure: reason === "storage" ? "write" : undefined,
+      routes:
+        reason === "rp"
+          ? { "app-start": () => ({ options: { rp: { id: "other" } } }) }
+          : reason === "server"
+            ? { "app-finish": () => null }
+            : {},
+    });
+    locked(app);
+    expect(app.get("access-retry").hidden).toBe(false);
+    expect(app.get("access-retry").textContent).toMatch(/Criar chave/);
+    expect(app.get("scan").hidden).toBe(true);
+    expect(app.indexedDB.data.has("app-key")).toBe(false);
+    if (reason === "rp")
+      expect(app.navigator.credentials.create).not.toHaveBeenCalled();
+  },
+);
+it.each(["lock", "expire"])(
+  "autentica com a mesma passkey antes do primeiro Provider após %s",
+  async (reason) => {
+    const app = await browser();
+    if (reason === "lock") await app.click("lock");
+    else await app.tick(900000);
+    locked(app);
+    await app.click("access-retry");
+    expect(app.navigator.credentials.create).toHaveBeenCalledOnce();
+    expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
+    expect(app.get("access").hidden).toBe(true);
+    expect(app.requests("status")).toHaveLength(0);
+  },
+);
+it.each(["hide", "camera"])(
+  "descarta criação da passkey interrompida em %s",
+  async (reason) => {
+    const pending = Promise.withResolvers();
+    const app = await browser({ create: vi.fn(() => pending.promise) });
+    locked(app);
+    if (reason === "hide") app.visibility(true);
+    else {
+      app.cameraPermission.state = "denied";
+      app.event(app.cameraPermission, "change");
+    }
+    pending.resolve({ id: "x", rawId: new Uint8Array(), response: {} });
+    await settle();
+    locked(app);
+    expect(app.requests("app-finish")).toHaveLength(0);
+  },
+);
+
+it.each(["cancel", "server", "credential"])(
+  "mantém passkey existente quando falha a reabertura sem Provider por %s",
+  async (reason) => {
+    const saved = {
+      key: device.key,
+      spki: "Ag==",
+      identity: { credential: "-_8", key: "AQI=", counter: 0 },
+    };
+    const app = await browser({
+      stored: { "app-key": saved },
+      authenticate: reason === "cancel" ? vi.fn(reject) : undefined,
+      routes:
+        reason === "server"
+          ? { "app-finish": reject }
+          : reason === "credential"
+            ? {
+                "app-finish": () => ({
+                  session: sessionToken,
+                  expiresIn: 900,
+                  identity: { ...saved.identity, key: "Aw==" },
+                }),
+              }
+            : {},
+    });
+    locked(app);
+    expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
+    expect(app.navigator.credentials.create).not.toHaveBeenCalled();
+    expect(app.indexedDB.data.get("app-key")).toBe(saved);
+    expect(app.get("access-retry").textContent).toBe("Desbloquear");
+  },
+);
+it("retoma a criação por toque quando o sistema exige gesto do usuário", async () => {
+  const create = vi
+    .fn()
+    .mockRejectedValueOnce(new DOMException("", "NotAllowedError"))
+    .mockResolvedValueOnce({
+      id: "-_8",
+      type: "public-key",
+      rawId: new Uint8Array([251, 255]),
+      response: { clientDataJSON: new Uint8Array([1]) },
+    });
+  const app = await browser({ create });
+  locked(app);
+  await app.click("access-retry");
+  expect(create).toHaveBeenCalledTimes(2);
+  expect(app.requests("app-finish")).toHaveLength(1);
+  expect(app.get("workspace").hidden).toBe(false);
+  expect(app.subtle.generateKey).toHaveBeenCalledOnce();
+});
+it.each(["expiry", "permission"])(
+  "descarta desafio preparado quando muda %s",
+  async (reason) => {
+    const create = vi
+      .fn()
+      .mockRejectedValue(new DOMException("", "NotAllowedError"));
+    const app = await browser({ create });
+    if (reason === "expiry") await app.tick(120000);
+    else app.cameraPermission.state = "denied";
+    await app.click("access-retry");
+    locked(app);
+    expect(app.requests("app-start")).toHaveLength(reason === "expiry" ? 2 : 1);
+    expect(create).toHaveBeenCalledTimes(reason === "expiry" ? 2 : 1);
   },
 );

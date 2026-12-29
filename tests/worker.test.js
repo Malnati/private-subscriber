@@ -87,7 +87,7 @@ it.each([
     const app = await worker();
     await app.dispatch("push", data);
     expect(app.registration.showNotification).toHaveBeenCalledExactlyOnceWith(
-      "Notifications Admin",
+      "Private Messagens",
       {
         body: "🔔 Nova atividade. Abra o leitor protegido para conferir.",
         tag: "activity",

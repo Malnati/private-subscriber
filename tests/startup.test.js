@@ -9,7 +9,11 @@ it("salva o servidor do link, limpa a URL e aguarda o convite", async () => {
   expect(app.feedback()).toContain("Servidor configurado: " + server);
   expect(app.window.location.search).toBe("");
   expect(app.get("code").value).toBe("");
-  expect(app.fetch).toHaveBeenCalledOnce();
+  expect(app.calls.map((c) => c.name)).toEqual([
+    "reader.json",
+    "app-start",
+    "app-finish",
+  ]);
 });
 
 it.each([undefined, "https://outro.example"])(
@@ -37,7 +41,7 @@ it.each([
 
 it("inicia sem credenciais, cria a loja e registra o worker na raiz", async () => {
   const app = await browser();
-  expect(app.fetch).toHaveBeenCalledExactlyOnceWith("/reader.json", {
+  expect(app.fetch).toHaveBeenNthCalledWith(1, "/reader.json", {
     credentials: "omit",
     cache: "no-store",
     redirect: "error",
@@ -168,5 +172,37 @@ it.each([true, false])(
       prompt: standalone ? vi.fn() : null,
     });
     expect(app.get("install").hidden).toBe(true);
+  },
+);
+
+it("oferece Private Messagens ao instalar e mantém a identidade do aplicativo", async () => {
+  const { readFileSync } = await import("node:fs");
+  const app = await browser({ standalone: false });
+  const manifest = JSON.parse(
+    readFileSync(
+      new URL("../frontend/standalone/push/app.webmanifest", import.meta.url),
+      "utf8",
+    ),
+  );
+  expect(manifest).toMatchObject({
+    name: "Private Messagens",
+    short_name: "Private Messagens",
+    id: "./",
+    scope: "./",
+    start_url: "./",
+    display: "standalone",
+  });
+  expect(app.document.title).toBe("Private Messagens");
+  expect(
+    app.document.querySelector('link[rel="manifest"]').getAttribute("href"),
+  ).toBe("./app.webmanifest");
+});
+it.each(["apple-mobile-web-app-title", "application-name"])(
+  "evita o nome Admin ao usar o fallback %s",
+  async (name) => {
+    const app = await browser({ standalone: false });
+    expect(
+      app.document.querySelector('meta[name="' + name + '"]')?.content,
+    ).toBe("Private Messagens");
   },
 );

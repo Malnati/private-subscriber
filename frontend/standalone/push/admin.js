@@ -260,30 +260,32 @@ function Ee(e) {
   }
   return { id: e.id, rawId: le(e.rawId), type: e.type, response: t };
 }
-async function ee(e, t, o, n, i, r, u) {
-  let { id: p, options: h, sealed: T } = await e(o, i);
-  if (u && (o === "pair" ? h.rp?.id : h.rpId) !== u) throw Error();
-  h.challenge = await pe(n, T);
-  let f = o === "pair";
-  if (f) {
-    h.user.id = V(h.user.id);
-    h.authenticatorSelection = {
-      ...h.authenticatorSelection,
+async function prepareCredential({ id, options, sealed }, key, create) {
+  if ((create ? options.rp?.id : options.rpId) !== d.rpId) throw Error();
+  options.challenge = await pe(key, sealed);
+  if (create) {
+    options.user.id = V(options.user.id);
+    options.authenticatorSelection = {
+      ...options.authenticatorSelection,
       userVerification: "required",
     };
   } else {
-    if (!h.allowCredentials?.length) throw Error();
-    h.userVerification = "required";
-    for (let g of h.allowCredentials) g.id = V(g.id);
+    if (!options.allowCredentials?.length) throw Error();
+    options.userVerification = "required";
+    for (const allowed of options.allowCredentials) allowed.id = V(allowed.id);
   }
-  r();
-  let y = await t[f ? "create" : "get"]({ publicKey: h });
-  r();
-  let S = await e(f ? "verify" : "session", { id: p, response: Ee(y) });
-  r();
-  const credential = j(y.rawId);
-  if (f) await verifyDevice(S.device, credential, i.spki);
-  return { ...S, credential };
+  return { id, publicKey: options, create };
+}
+
+async function confirmCredential({ id, publicKey, create }, finish, check) {
+  check();
+  const response = await navigator.credentials[create ? "create" : "get"]({
+    publicKey,
+  });
+  check();
+  const result = await finish({ id, response: Ee(response) });
+  check();
+  return { ...result, credential: j(response.rawId) };
 }
 
 async function verifyDevice(device, credential, spki) {
@@ -373,6 +375,10 @@ function storage(provider, operation, value) {
         const store = transaction.objectStore("local");
         let result;
         if (operation === "load") result = store.get(value + suffix);
+        else if (operation === "app-create")
+          result = store.add(value, "app-key");
+        else if (operation === "app-update")
+          result = store.put(value, "app-key");
         else if (operation === "server")
           result = store.put(provider.address, "server" + suffix);
         else if (operation === "add")
@@ -393,11 +399,9 @@ function storage(provider, operation, value) {
 }
 async function request(provider, action, payload, source = provider) {
   const session = source.session;
-  if (
-    !["unlock", "session", "pair"].includes(action) &&
-    !(action === "verify" && payload.response)
-  ) {
-    if (!session || (action !== "logout" && !active(source))) throw Error();
+  const closing = action === "logout" || action === "app-logout";
+  if (!["unlock", "session", "app-start", "app-finish"].includes(action)) {
+    if (!session || (!closing && !active(source))) throw Error();
   }
   const response = await fetch("/vault/" + action, {
     method: "POST",
@@ -419,10 +423,9 @@ async function request(provider, action, payload, source = provider) {
     },
     body: JSON.stringify(payload),
     signal: window.AbortSignal.timeout(16e3),
-    keepalive: action === "logout",
+    keepalive: closing,
   });
-  if (action !== "logout" && session && source.session !== session)
-    throw Error();
+  if (!closing && session && source.session !== session) throw Error();
   if (!response.ok) {
     if (action === "connect") {
       if (
@@ -432,8 +435,8 @@ async function request(provider, action, payload, source = provider) {
         provider.missing = true;
       throw Error();
     }
-    if (response.status === 401 && session && action !== "logout")
-      endSession(provider, false);
+    if (response.status === 401 && session && !closing)
+      endSession(source, false);
     if (response.status === 410 && action === "unlock") provider.missing = true;
     throw Error();
   }
@@ -567,17 +570,12 @@ function renderState() {
   const onProviders = page === "providers";
   const all = registered();
   const ready = all.filter((provider) => provider.approved && provider.session);
-  a("pair").textContent = all.some((p) => p.device)
-    ? "Vincular Provider"
-    : "Criar chave de acesso";
   a("unlock-list").hidden = !all.some((p) => p.device && !p.session);
   a("unlock-list").replaceChildren(
     ...all.filter((p) => p.device && !p.session).map(unlockButton),
   );
-  a("lock").hidden = !all.some((p) => p.session);
+  a("lock").hidden = !onboarding.session && !all.some((p) => p.session);
   a("access").hidden = !a("lock").hidden;
-  if (!a("access").hidden)
-    step("key", "Crie uma chave com o convite do terminal para abrir a caixa.");
   const total = ready.reduce((count, p) => count + p.count, 0);
   a("message-count").textContent = !ready.some((p) => p.hasTopics)
     ? "Nenhum tópico disponível. Nenhuma mensagem na caixa. Confira o cadastro com o administrador."
@@ -789,33 +787,26 @@ Q(
     const e = a("code").value.trim();
     a("code").value = "";
     if (!he.test(e) || provider.device) throw Error();
-    const source = registered().find((p) => p.approved && active(p));
-    if (!source && registered().some((p) => p.device)) throw Error();
-    let { publicKey: t, privateKey: o } = await ue(),
-      n = j(await crypto.subtle.exportKey("spki", t)),
-      i = source
-        ? await exchange(source, provider, { code: e, spki: n }, o)
-        : await ee(
-            provider.api,
-            navigator.credentials,
-            "pair",
-            o,
-            { code: e, spki: n },
-            F,
-            d.rpId,
-          );
+    const source = registered().some((p) => p.device)
+      ? registered().find((p) => p.approved && active(p))
+      : onboarding;
+    if (!source || !active(source)) throw Error();
+    const { publicKey, privateKey: o } = await ue();
+    const spki = j(await J.exportKey("spki", publicKey));
+    const i = await exchange(source, provider, { code: e, spki }, o);
     F();
     validateGrant(i);
     await storage(provider, "add", {
       id: i.device,
       key: o,
-      ...(source ? { via: source.address } : {}),
+      ...(source !== onboarding ? { via: source.address } : {}),
     });
     const saved = await storage(provider, "load", "device");
     if (saved?.id !== i.device || !saved.key) throw Error();
     provider.device = saved;
     F();
     startSession(provider, i);
+    if (source === onboarding) revoke(onboarding);
     showPage("topics");
     ne();
     await poll(provider);
@@ -1036,11 +1027,9 @@ Q(
     }
     if (!registered().some((p) => p.device)) ge();
     selected = registered()[0] ?? primary;
-    if (
-      registered().some((p) => p.device) &&
-      !registered().some((p) => p.session)
-    ) {
+    if (!registered().some((p) => p.session)) {
       lockAll();
+      l("Chave local apagada. Confira a revogação e desbloqueie o aplicativo.");
       return;
     }
     showPage("providers");
@@ -1102,6 +1091,7 @@ window.addEventListener("pageshow", resume);
 window.addEventListener("blur", () => C.hide());
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) return resume();
+  onboarding.prepared = null;
   we();
   if (attempt) {
     cancelAttempt();
@@ -1294,6 +1284,9 @@ let opened = false,
   observedPermission;
 let requestedProvider, invalidLink, hiddenSince, backgroundTimer;
 const retry = a("access-retry");
+// An unlinked installation can only enroll a new device with a valid invite.
+// No authorization for an existing mailbox is derived from this credential.
+const onboarding = {};
 
 function step(name, message, ready = false) {
   const line = a(name + "-state");
@@ -1346,6 +1339,11 @@ function active(provider) {
 function revoke(provider, notify = true) {
   if (!provider.session) return;
   window.clearTimeout(provider.session.timer);
+  if (provider === onboarding) {
+    if (notify) void request(onboarding, "app-logout", {}).catch(() => {});
+    provider.session = null;
+    return;
+  }
   if (notify)
     void provider.api("logout", { device: provider.device.id }).catch(() => {});
   provider.session = null;
@@ -1366,11 +1364,13 @@ function endSession(provider, notify = true) {
 
 function lockAll() {
   opened = false;
+  onboarding.prepared = null;
   cancelAttempt();
   navigationVersion++;
   ge();
   ae();
   if (!a("scan-panel").hidden) a("cancel-scan").click();
+  revoke(onboarding);
   for (const provider of providers.values()) {
     provider.connecting = null;
     revoke(provider);
@@ -1444,8 +1444,93 @@ function resume() {
     return;
   }
   if (observedPermission?.state === "denied") return cameraDenied();
+  if (onboarding.session) active(onboarding);
   for (const provider of registered()) if (provider.session) active(provider);
   ne();
+}
+
+async function prepareAppAccess(saved, check) {
+  let { key, spki, identity } = saved ?? {};
+  const until = Date.now() + 110000;
+  if (!saved) {
+    const pair = await ue();
+    key = pair.privateKey;
+    spki = j(await J.exportKey("spki", pair.publicKey));
+  } else if (!key || !spki || !identity?.credential) throw Error();
+  check();
+  const reply = await request(onboarding, "app-start", { spki, identity });
+  const challenge = await prepareCredential(reply, key, !saved);
+  return { saved, key, spki, challenge, until };
+}
+
+async function authenticateApp(current, prepared) {
+  const saved = prepared
+    ? prepared.saved
+    : await storage(primary, "load", "app-key");
+  const check = () => {
+    if (!current()) throw Error();
+  };
+  check();
+  step(
+    "key",
+    saved
+      ? "Confirme sua identidade para abrir o aplicativo."
+      : "Crie a chave de acesso do aplicativo usando a biometria ou o PIN.",
+  );
+  try {
+    const attempt = prepared ?? (await prepareAppAccess(saved, check));
+    const { key, spki, challenge } = attempt;
+    const identity = saved?.identity;
+    // Some platforms require a direct tap. Keep only unused options so a
+    // retry can invoke WebAuthn synchronously, before any network or DB call.
+    let submitted = false;
+    const grant = await confirmCredential(
+      challenge,
+      (body) => {
+        submitted = true;
+        return request(onboarding, "app-finish", body);
+      },
+      check,
+    ).catch((error) => {
+      if (current() && !submitted && error.name === "NotAllowedError")
+        onboarding.prepared = attempt;
+      throw error;
+    });
+    if (!saved) await verifyDevice(grant.device, grant.credential, spki);
+    check();
+    validateGrant(grant);
+    if (
+      !grant.identity?.credential ||
+      !grant.identity.key ||
+      !Number.isSafeInteger(grant.identity.counter) ||
+      grant.identity.counter < 0 ||
+      j(V(grant.identity.credential)) !== grant.credential ||
+      (saved &&
+        (identity.credential !== grant.identity.credential ||
+          identity.key !== grant.identity.key))
+    )
+      throw Error();
+    await storage(primary, saved ? "app-update" : "app-create", {
+      key,
+      spki,
+      identity: grant.identity,
+    });
+    check();
+    startSession(onboarding, grant);
+    return true;
+  } catch {
+    if (current()) {
+      step(
+        "key",
+        saved
+          ? "Confirme a chave de acesso deste aplicativo para continuar."
+          : "A chave ainda não foi criada. Confira o bloqueio de tela e toque em Criar chave de acesso.",
+      );
+      retry.hidden = false;
+      retry.textContent = saved ? "Desbloquear" : "Criar chave de acesso";
+    }
+    return false;
+  }
 }
 
 async function authenticate(provider, ticket) {
@@ -1459,14 +1544,12 @@ async function authenticate(provider, ticket) {
     )
       throw Error();
   };
-  const result = await ee(
-    provider.api,
-    navigator.credentials,
-    "unlock",
-    device.key,
-    { device: device.id },
+  const reply = await provider.api("unlock", { device: device.id });
+  const challenge = await prepareCredential(reply, device.key, false);
+  const result = await confirmCredential(
+    challenge,
+    (body) => provider.api("session", body),
     check,
-    d.rpId,
   );
   check();
   startSession(provider, result);
@@ -1482,7 +1565,12 @@ function connectionNotice(provider) {
 // grant encrypted for this Provider's non-exportable local key.
 async function exchange(source, provider, payload, key) {
   const session = source.session;
-  const response = await request(provider, "connect", payload, source);
+  const response = await request(
+    provider,
+    source === onboarding ? "enroll" : "connect",
+    payload,
+    source,
+  );
   const grant = JSON.parse(await B(key, response.envelope));
   if (payload.spki)
     await verifyDevice(grant.device, session.credential, payload.spki);
@@ -1585,8 +1673,14 @@ async function startAccess(target) {
     }
     step("install", "Aberto pelo ícone do aplicativo.", true);
     step("camera", "Permita o acesso à câmera para continuar.");
+    const prepared =
+      observedPermission?.state === "granted" &&
+      onboarding.prepared?.until > Date.now()
+        ? onboarding.prepared
+        : null;
+    onboarding.prepared = null;
     try {
-      await cameraReady();
+      if (!prepared) await cameraReady();
     } catch {
       if (current()) cameraDenied();
       return;
@@ -1645,8 +1739,11 @@ async function startAccess(target) {
         a("unlock-list").hidden = !alternatives.length;
         return;
       }
+    } else if (!(await authenticateApp(current, prepared))) return;
+    if (current()) {
+      step("key", "Chave de acesso confirmada.", true);
+      await enter();
     }
-    if (current()) await enter();
   } catch {
     if (!current()) return;
     lockAll();

@@ -21,11 +21,11 @@ it("vincula por código, valida o desafio e persiste a chave privada antes de li
     false,
     ["encrypt", "decrypt"],
   );
-  expect(app.requests("pair")[0].body).toEqual({ code, spki: "Ag==" });
+  expect(app.requests("enroll")[0].body).toEqual({ code, spki: "Ag==" });
   const { publicKey } = app.navigator.credentials.create.mock.calls[0][0];
   expect([...publicKey.user.id]).toEqual([251, 255]);
   expect([...new Uint8Array(publicKey.challenge)]).toEqual([5, 6]);
-  expect(app.requests("verify")[0].body).toEqual({
+  expect(app.requests("app-finish")[0].body).toEqual({
     id: "desafio",
     response: {
       id: "cred",
@@ -36,7 +36,8 @@ it("vincula por código, valida o desafio e persiste a chave privada antes de li
   });
   expect(app.indexedDB.data.get("device")).toEqual(device);
   expect(app.window.sessionStorage.length).toBe(0);
-  expect(app.indexedDB.store.add).toHaveBeenCalledOnce();
+  expect(app.indexedDB.store.add).toHaveBeenCalledTimes(2);
+  expect(app.navigator.credentials.create).toHaveBeenCalledOnce();
   expect(app.location.reload).not.toHaveBeenCalled();
   expect(app.navigator.credentials.get).not.toHaveBeenCalled();
   expect(app.requests("status")).toHaveLength(1);
@@ -49,34 +50,41 @@ it.each(["", code.slice(1), code + "a", "!".repeat(32)])(
     app.get("code").value = value;
     await app.click("pair");
     expect(app.get("code").value).toBe("");
-    expect(app.requests("pair")).toHaveLength(0);
-    expect(app.subtle.generateKey).not.toHaveBeenCalled();
+    expect(app.requests("enroll")).toHaveLength(0);
+    expect(app.subtle.generateKey).toHaveBeenCalledOnce();
     expect(app.feedback()).toMatch(/Solicite outro código/);
   },
 );
 
 it.each([
   [
-    "RP divergente",
-    (app) => (app.routes.pair = () => ({ options: { rp: { id: "outro" } } })),
+    "sessão inválida",
+    (app) =>
+      (app.routes.enroll = () => ({
+        envelope: envelope({ device: device.id, session: "x", expiresIn: 900 }),
+      })),
   ],
-  [
-    "passkey cancelada",
-    (app) => app.navigator.credentials.create.mockRejectedValue(Error()),
-  ],
+  ["resposta ausente", (app) => (app.routes.enroll = () => ({}))],
   [
     "chave indisponível",
     (app) => app.subtle.generateKey.mockRejectedValue(Error()),
   ],
-  ["HTTP", (app) => (app.routes.verify = () => null)],
+  ["HTTP", (app) => (app.routes.enroll = () => null)],
   [
     "identificador incorreto",
-    (app) => (app.routes.verify = () => ({ device: "outra" })),
+    (app) =>
+      (app.routes.enroll = () => ({
+        envelope: envelope({
+          device: "outra",
+          session: "s".repeat(43),
+          expiresIn: 900,
+        }),
+      })),
   ],
   ["escrita abortada", () => {}],
 ])("não persiste um vínculo após %s", async (reason, setup) => {
   const app = await browser({
-    dbFailure: reason === "escrita abortada" ? "write" : undefined,
+    dbFailure: reason === "escrita abortada" ? "provider-write" : undefined,
   });
   setup(app);
   app.get("code").value = code;
@@ -85,8 +93,7 @@ it.each([
   expect(app.location.reload).not.toHaveBeenCalled();
   expect(app.get("pair").disabled).toBe(false);
   expect(app.feedback()).toMatch(/Solicite outro código/);
-  if (reason === "RP divergente")
-    expect(app.navigator.credentials.create).not.toHaveBeenCalled();
+  expect(app.navigator.credentials.create).toHaveBeenCalledOnce();
 });
 
 it("renova o prazo de 60 s a cada entrada manual", async () => {
@@ -173,7 +180,7 @@ it("remove vínculo, servidor e avisos locais e interrompe consultas", async () 
   expect(app.close).toHaveBeenCalledOnce();
   expect(app.indexedDB.data.size).toBe(0);
   expect(app.requests("status")).toHaveLength(1);
-  expect(app.get("pairing").hidden).toBe(false);
+  expect(app.get("workspace").hidden).toBe(true);
   expect(app.row()).toBeNull();
   expect(app.feedback()).toMatch(/Confira a revogação/);
 });
