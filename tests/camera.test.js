@@ -33,7 +33,11 @@ it("lê o convite localmente, encerra a câmera e limpa o código após 60 s", a
   expect(app.track.stop).toHaveBeenCalledOnce();
   await app.tick(60000);
   expect(app.get("code").value).toBe("");
-  expect(app.fetch).toHaveBeenCalledOnce();
+  expect(app.calls.map((c) => c.name)).toEqual([
+    "reader.json",
+    "app-start",
+    "app-finish",
+  ]);
 });
 
 it.each([server, `https://caixa.example.org/?provider=${server}/`])(
@@ -64,7 +68,7 @@ it.each([
 });
 
 it("libera nova tentativa se a gravação do servidor abortar", async () => {
-  const app = await scan(server, { server, dbFailure: "write" });
+  const app = await scan(server, { server, dbFailure: "provider-write" });
   expect(app.feedback()).toMatch(/Verifique o armazenamento/);
   expect(app.indexedDB.data.has("server")).toBe(false);
   expect(app.get("scan").disabled).toBe(false);

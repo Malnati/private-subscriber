@@ -35,7 +35,7 @@
 
 *Capturas do PWA no Chromium com dados fictícios. Selecione uma imagem para ampliá-la.*
 
-1. **Instale e abra pelo ícone.** Autorize a câmera e [configure a passkey](docs/uso.md#desbloquear-o-aplicativo) com o convite do terminal. Aguarde a aprovação do aparelho.
+1. **Instale e abra pelo ícone.** No **Private Messagens**, autorize a câmera e [configure a passkey](docs/uso.md#desbloquear-o-aplicativo). Depois, peça um convite ao operador e aguarde a aprovação do aparelho.
 2. **Desbloqueie a caixa.** Uma única passkey abre todos os Providers vinculados por até 15 minutos. Toque em **Bloquear** ao terminar.
 3. **Abra uma mensagem em Topics.** Confira o prazo e a indicação de leitura única. O texto fica visível por até 30 segundos. Você pode copiá-lo ou solicitar a exclusão. Ao sair da tela, o app oculta o conteúdo.
 

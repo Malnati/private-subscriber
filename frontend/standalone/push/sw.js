@@ -19,7 +19,7 @@ self.addEventListener("activate", (event) =>
 self.addEventListener("push", (event) =>
   event.waitUntil(
     self.registration.showNotification(
-      self.readerConfig?.name ?? "Notifications Admin",
+      self.readerConfig?.name ?? "Private Messagens",
       {
         body: "🔔 Nova atividade. Abra o leitor protegido para conferir.",
         tag: "activity",

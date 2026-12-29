@@ -82,7 +82,7 @@ it.each([
 it.each([
   {},
   { search: "?provider=https://outro.example/" },
-  { server, search: "?provider=" + server + "/", dbFailure: "write" },
+  { server, search: "?provider=" + server + "/", dbFailure: "provider-write" },
 ])(
   "não inventa cadastro se o endereço faltar, for inválido ou não persistir %#",
   async (options) => {
@@ -237,9 +237,11 @@ it.each([code, "https://outro.example", "inválido"])(
   },
 );
 
-it("remove o servidor da lista junto com o vínculo e volta a Providers", async () => {
+it("remove o servidor da lista e exige a chave do app para voltar a Providers", async () => {
   const app = await browser({ linked: true, server, stored: { server } });
   await app.click("forget");
+  expect(app.get("workspace").hidden).toBe(true);
+  await app.click("access-retry");
   current(app, "providers");
   expect(list(app)).toEqual([]);
   expect(app.get("pairing").hidden).toBe(false);
