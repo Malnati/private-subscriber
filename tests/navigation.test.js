@@ -246,18 +246,17 @@ it("remove o servidor da lista junto com o vínculo e volta a Providers", async 
 });
 
 it.each(["providers-tab", "scan"])(
-  "não consome uma entrega se sair antes de confirmar a chave por %s",
+  "não consome uma entrega se sair antes de confirmar a leitura por %s",
   async (id) => {
     const app = await browser({ linked: true });
     const auth = Promise.withResolvers();
-    const credential = await app.navigator.credentials.get();
-    app.navigator.credentials.get.mockReturnValueOnce(auth.promise);
+    app.routes.read = () => auth.promise;
     const pending = app.row().onclick();
     await settle();
     await app.click(id);
     if (id === "providers-tab") await app.click("topics-tab");
     else await app.click("cancel-scan");
-    auth.resolve(credential);
+    auth.resolve({ id: "operation", sessionBound: true });
     await pending;
     expect(app.requests("verify")).toHaveLength(0);
     expect(app.get("message").textContent).toBe("");

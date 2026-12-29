@@ -12,6 +12,7 @@ export const server = "https://private-topic.aneety.com";
 export const header = "X-Private-Topic-Server";
 export const code = "aB-_".repeat(8);
 export const device = { id: "01".repeat(16), key: { type: "private" } };
+export const sessionToken = "s".repeat(43);
 export const now = 1750000000;
 export const item = {
   id: "m1",
@@ -167,9 +168,10 @@ export async function browser(options = {}) {
       userHandle: null,
     },
   };
+  navigator.standalone = options.ios;
   navigator.credentials = {
     create: vi.fn().mockResolvedValue(credential),
-    get: vi.fn().mockResolvedValue(credential),
+    get: options.authenticate ?? vi.fn().mockResolvedValue(credential),
   };
   navigator.clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
   const subtle = {
@@ -215,10 +217,19 @@ export async function browser(options = {}) {
       ...options.config,
     }),
     pair: () => challenge(true),
-    read: () => challenge(false),
-    subscribe: () => challenge(false),
-    unsubscribe: () => challenge(false),
-    verify: () => ({ device: device.id, ok: true, ...delivery() }),
+    unlock: () => challenge(false),
+    session: () => ({ session: sessionToken, expiresIn: 900 }),
+    logout: () => ({ ok: true }),
+    read: () => ({ id: "operation", sessionBound: true }),
+    subscribe: () => ({ id: "operation", sessionBound: true }),
+    unsubscribe: () => ({ id: "operation", sessionBound: true }),
+    verify: () => ({
+      device: device.id,
+      session: sessionToken,
+      expiresIn: 900,
+      ok: true,
+      ...delivery(),
+    }),
     status: () => ({ envelope: envelope(approved) }),
     config: () => ({ key: "Aw" }),
     delete: () => ({ ok: true }),
@@ -233,7 +244,8 @@ export async function browser(options = {}) {
     calls.push({ name, body, init });
     const result = await routes[name](body, init.headers?.[header]);
     return {
-      ok: result !== null,
+      ok: result !== null && !result?.httpError,
+      status: result?.httpError ?? (result === null ? 403 : 200),
       headers: new Headers({
         ...(options.server && { [header]: options.server }),
         ...(options.providers && {
@@ -246,7 +258,17 @@ export async function browser(options = {}) {
   const track = new window.EventTarget();
   track.stop = vi.fn();
   const stream = { getTracks: () => [track] };
-  navigator.mediaDevices = { getUserMedia: vi.fn().mockResolvedValue(stream) };
+  navigator.mediaDevices = options.noMedia
+    ? undefined
+    : { getUserMedia: options.media ?? vi.fn().mockResolvedValue(stream) };
+  const cameraPermission = Object.assign(new window.EventTarget(), {
+    state: options.cameraPermission ?? "granted",
+  });
+  if (!options.noPermissions)
+    navigator.permissions = {
+      query:
+        options.permissionQuery ?? vi.fn().mockResolvedValue(cameraPermission),
+    };
   const video = get("camera");
   video.play = vi.fn().mockResolvedValue(undefined);
   Object.defineProperties(video, {
@@ -282,6 +304,9 @@ export async function browser(options = {}) {
     button.id = id;
     document.body.append(button);
   }
+  const mode = Object.assign(new window.EventTarget(), {
+    matches: options.standalone ?? true,
+  });
   const globals = {
     window,
     document,
@@ -291,13 +316,15 @@ export async function browser(options = {}) {
     crypto: { subtle },
     location,
     Notification,
-    matchMedia: () => ({ matches: options.standalone }),
+    matchMedia: () => mode,
   };
   for (const [key, value] of Object.entries(globals)) vi.stubGlobal(key, value);
   await import("../frontend/standalone/push/admin.js");
   await settle();
   return {
     ...globals,
+    mode,
+    cameraPermission,
     listeners,
     get,
     event,

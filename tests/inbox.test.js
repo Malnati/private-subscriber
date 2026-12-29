@@ -125,8 +125,8 @@ it.each([
     (app) => (app.routes.read = () => ({ options: { rpId: "outro" } })),
   ],
   [
-    "autenticação cancelada",
-    (app) => app.navigator.credentials.get.mockRejectedValue(Error()),
+    "operação sem sessão",
+    (app) => (app.routes.read = () => ({ id: "invalid" })),
   ],
   ["rede indisponível", (app) => (app.routes.verify = reject)],
   [
@@ -306,7 +306,7 @@ it.each(["autenticação recusada", "aba oculta"])(
   async (reason) => {
     const app = await browser({ linked: true, buttons: ["read"] });
     if (reason === "aba oculta") app.visibility(true);
-    else app.navigator.credentials.get.mockRejectedValue(Error());
+    else app.routes.read = () => null;
     await app.click("read");
     expect(app.requests("verify")).toHaveLength(0);
     expect(app.get("message").textContent).toBe("");

@@ -25,6 +25,10 @@ O Vitest carrega o HTML real em JSDOM. A suíte simula rede, IndexedDB, WebAuthn
 
 | Fluxo | Exemplos de exceções |
 | --- | --- |
+| Abertura pelo ícone | Aba comum, evento de instalação sem relançamento e mudança no modo de exibição |
+| Câmera obrigatória | Permissão negada, API ausente, câmera sem vídeo, revogação e interrupção durante o pedido |
+| Desbloqueio | Passkey cancelada, origem incorreta, desafio ou resposta tardios e vínculo revogado |
+| Sessão por servidor | Expiração, rotação, recusa HTTP 401, revogação em outra caixa e saída durante a leitura |
 | Inicialização e retomada | Origem divergente, iframe, transação indisponível e dispositivo inesperado |
 | Instalação | Diálogo cancelado ou indisponível |
 | Convite por câmera ou digitação | Permissão negada, tempo esgotado, código inválido e captura tardia |

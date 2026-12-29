@@ -17,6 +17,12 @@ Reserve **uma origem HTTPS exclusiva**, com DNS e certificado válidos. O app re
 
 A API precisa implementar o protocolo do leitor. Um servidor ntfy isolado não fornece esse contrato. O cliente usa `pair`, `verify`, `status` e `confirm` na vinculação, `read`, `ack` e `delete` nas entregas e `config` e `subscribe` para avisos. Algumas chamadas dependem do tipo de entrega ou da etapa de aprovação. O cliente usa WebAuthn e espera desafios e mensagens cifrados pelo servidor. A requisição à API não envia cookies.
 
+### Sessões de acesso
+
+Atualize o serviço de cada Provider antes de publicar o PWA. O serviço deve aceitar `unlock`, `session` e `logout` em `/vault/`, além do protocolo de vinculação. O proxy deve preservar o cabeçalho `X-Private-Session` somente nas chamadas ao leitor correto. Exclua esse cabeçalho e os corpos das requisições e respostas dos logs. Use HTTPS e `Cache-Control: no-store`.
+
+O PWA solicita um desafio de uso único em `unlock` e envia a resposta WebAuthn a `session`. O cadastro inicial já retorna uma sessão após verificar a criação da credencial. A aprovação no terminal continua obrigatória. O token fica apenas na memória do documento e expira em até 900 segundos. Cada leitura e alteração de avisos usa uma operação de uso único vinculada à sessão. O app encerra o acesso em caso de HTTP 401. Em caso de atualização com versões incompatíveis, feche e reabra o PWA sem limpar o IndexedDB.
+
 ## Configurar o ambiente
 
 Crie `/etc/private-subscriber/reader.json` fora do diretório do PWA, com permissão de leitura para o usuário do Caddy. Este exemplo usa HTTPS na porta padrão.
@@ -147,10 +153,10 @@ curl -fsSI "$url/sw.js" | grep -Ei '^content-type:.*javascript'
 
 Depois, use um aparelho e um tópico de homologação.
 
-1. Em um perfil de teste sem vínculo, bloqueie temporariamente a requisição a `/reader.json` nas ferramentas do navegador e recarregue a página. Confira se aparece um aviso de erro e se o formulário e o botão da câmera ficam ocultos. Desbloqueie a requisição, recarregue e confira se o navegador registra `/sw.js` e exibe **Vincular aparelho** com o botão **Ler QR Code**.
+1. Confira que a aba orienta a instalar o PWA. Abra pelo ícone, recuse a câmera e confirme o bloqueio. Libere a permissão. Em um perfil de teste sem vínculo, bloqueie temporariamente a requisição a `/reader.json` nas ferramentas do navegador e recarregue a página. Confira se aparece um aviso de erro e se o formulário e o botão da câmera ficam ocultos. Desbloqueie a requisição, recarregue e confira se o navegador registra `/sw.js` e exibe **Vincular aparelho** com o botão **Ler QR Code**.
 2. Siga o [fluxo de vinculação](uso.md#vincular-o-aparelho). Compare os oito grupos do identificador antes da aprovação.
-3. Envie pelo serviço de origem uma mensagem sem dados sensíveis. Confira a lista, a autenticação, a leitura, a cópia e o resultado da exclusão.
-4. Se habilitou Web Push, confira em um aparelho real se o aviso chega sem o corpo da mensagem. Abra o aviso e confirme que a leitura exige a chave de acesso.
+3. Reabra pelo ícone e desbloqueie a caixa. Envie duas mensagens de teste e confira leitura, cópia e exclusão sem repetir a autenticação. Toque em **Bloquear** e confirme que é preciso usar a passkey novamente.
+4. Se habilitou Web Push, confira em um aparelho real se o aviso chega sem o corpo da mensagem. Abra o aviso com o app fechado e confirme que a caixa exige a chave de acesso.
 
 ## Reverter uma versão
 

@@ -13,6 +13,24 @@ Você precisa do endereço HTTPS fornecido pelo administrador, de um aparelho co
 
 Abra pelo ícone com o sino verde. Dependendo da tela, o nome exibido pode ser **Notifications**, **Notifications Admin** ou **Admin**. Confira o domínio informado pelo administrador antes de inserir qualquer código.
 
+## Desbloquear o aplicativo
+
+<p align="center">
+  <a href="imagens/aba.png"><img src="imagens/aba.png" width="32%" alt="Orientação de instalação ao abrir em aba"></a>
+  <a href="imagens/permissao.png"><img src="imagens/permissao.png" width="32%" alt="Liberação da câmera nas configurações do site"></a>
+  <a href="imagens/chave.png"><img src="imagens/chave.png" width="32%" alt="Nova tentativa com a chave de acesso"></a>
+</p>
+
+1. **Abra pelo ícone.** A aba do navegador mostra as instruções de instalação. Mesmo que o app já esteja instalado, abra a versão da tela inicial.
+2. **Permita o uso da câmera.** O app consulta a permissão. Quando o navegador exige uma verificação com vídeo, o app libera a câmera assim que termina a verificação. Se negar o acesso, autorize a câmera nas configurações e toque em **Verificar câmera**.
+3. **Use a passkey.** Na primeira vez, siga a [vinculação](#vincular-o-aparelho) para criar a chave. A caixa só fica disponível após a aprovação. Nas próximas aberturas, confirme a identidade com o método oferecido pelo aparelho, como biometria ou PIN. Se cancelar, toque em **Desbloquear**.
+
+A sessão dura até **15 minutos**. Durante esse período, você pode ler outras mensagens e ativar os avisos sem repetir a autenticação. Se houver outros servidores, toque em **Desbloquear** ao lado do endereço de cada um que deseja consultar. Cada servidor tem sua própria chave e sessão.
+
+Use **Bloquear** ao terminar. A sessão também termina ao fechar ou recarregar o app, após um minuto em segundo plano ou se o app detectar que a permissão da câmera foi retirada. Uma saída breve oculta a mensagem imediatamente e preserva a sessão dentro desses limites.
+
+Se o operador revogou o vínculo, use **Remover vínculo revogado** na tela de acesso e solicite um novo convite. Cancelar uma autenticação não apaga a chave.
+
 ## Navegar pelo menu inferior
 
 <p align="center">
@@ -64,7 +82,7 @@ Os prazos acima são exemplos. Se o servidor não informar a validade, a caixa e
 
 O texto aberto permanece na tela por até **30 segundos** e desaparece antes disso se você mudar de janela ou aplicativo.
 
-Para abrir, toque na linha da mensagem e confirme sua identidade. Para **copiar**, toque no ícone de duas folhas e aguarde **Mensagem copiada**. Para **excluir**, toque na lixeira vermelha. O texto some imediatamente. Verifique se aparece **Mensagem excluída**. Se aparecer **Exclusão não confirmada**, consulte a caixa novamente.
+Com a caixa desbloqueada, toque na linha da mensagem para abrir. Para **copiar**, toque no ícone de duas folhas e aguarde **Mensagem copiada**. Para **excluir**, toque na lixeira vermelha. O texto some imediatamente. Verifique se aparece **Mensagem excluída**. Se aparecer **Exclusão não confirmada**, consulte a caixa novamente.
 
 > [!WARNING]
 > Ocultar o texto não confirma a exclusão no servidor. A cópia também pode permanecer na área de transferência do aparelho. Evite copiar dados sensíveis para aparelhos compartilhados.
@@ -77,18 +95,18 @@ Se preferir, recuse a permissão e consulte o app manualmente. No iPhone, abra o
 
 ## Trocar ou perder o aparelho
 
-- **Com o aparelho em mãos**, peça primeiro a revogação do identificador no terminal. Depois, abra **Providers**, selecione o endereço correto, toque em **Remover deste aparelho** e confirme. A remoção afeta apenas o servidor selecionado. Para trocar de aparelho, faça uma nova vinculação no destino.
+- **Com o aparelho em mãos**, peça primeiro a revogação do identificador no terminal. Depois, toque em **Remover vínculo revogado** ao abrir o app. Se o vínculo ainda estiver acessível em **Providers**, selecione o endereço correto, toque em **Remover deste aparelho** e confirme. A remoção afeta apenas o servidor selecionado. Para trocar de aparelho, faça uma nova vinculação no destino.
 - **Se perdeu o aparelho**, solicite a revogação imediatamente ao administrador. A remoção local da chave e a revogação no servidor são operações distintas.
 
 ## Problemas frequentes
 
 | Sintoma | Como proceder |
 | --- | --- |
-| A câmera não abre | Autorize a câmera para o site, feche outros apps que a utilizem ou digite o código manualmente. |
+| A câmera não abre | Autorize a câmera para o site, feche outros apps que a utilizem e toque em **Verificar câmera**. A permissão é obrigatória mesmo ao digitar o convite. |
 | O código sumiu | O aplicativo limpa o campo após o prazo ou ao sair da tela. Gere um novo código e mantenha a tela aberta. |
 | A caixa ainda não apareceu | Confira a aprovação e os oito grupos no terminal. Se o vínculo venceu, peça orientação ao administrador antes de remover a chave local. |
 | A caixa está indisponível | Confira a conexão e aguarde a próxima atualização com o app aberto. Evite limpar os dados do site, pois isso pode apagar o vínculo local. |
-| Recursos de segurança indisponíveis | Confira o endereço HTTPS, o bloqueio de tela e a permissão de armazenamento. Abra diretamente no navegador, fora de uma janela incorporada. |
+| Recursos de segurança indisponíveis | Confira o endereço HTTPS, o bloqueio de tela e a permissão de armazenamento. Abra o aplicativo instalado pelo ícone da tela inicial. |
 | O texto sumiu ao trocar de aplicativo | Esse é o comportamento esperado. Consulte a lista para saber se a entrega continua disponível. |
 
 Se precisar de suporte, informe o navegador, o sistema operacional, o horário e o aviso exibido. Oculte códigos, identificadores e mensagens em qualquer captura.

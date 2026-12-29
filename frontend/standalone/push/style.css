@@ -472,3 +472,47 @@ footer a {
   overflow-wrap: anywhere;
   word-spacing: 0.3em;
 }
+
+#access ol {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  counter-reset: step;
+}
+#access li {
+  counter-increment: step;
+  padding: 14px 0 14px 42px;
+  position: relative;
+  border-top: 1px solid #e2ebe7;
+}
+#access li::before {
+  content: counter(step);
+  position: absolute;
+  top: 14px;
+  left: 0;
+  background: #eaf4f1;
+  color: #095c51;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+#access li[data-ready]::before {
+  content: "✓";
+  background: #00685b;
+  color: white;
+}
+#access li:last-child {
+  padding-bottom: 0;
+}
+#access p {
+  margin-top: 3px;
+}
+#unlock-list button {
+  overflow-wrap: anywhere;
+}
+#lock {
+  font-size: 0.85rem;
+}
