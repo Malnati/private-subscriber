@@ -10,7 +10,7 @@ import {
   subscription,
 } from "./browser.js";
 
-it("vincula por código, valida o desafio e persiste a chave privada antes de recarregar", async () => {
+it("vincula por código, valida o desafio e persiste a chave privada antes de liberar o acesso", async () => {
   const app = await browser({ server, stored: { server } });
   expect(app.feedback()).toContain(server);
   app.get("code").value = " " + code + " ";
@@ -35,8 +35,11 @@ it("vincula por código, valida o desafio e persiste a chave privada antes de re
     },
   });
   expect(app.indexedDB.data.get("device")).toEqual(device);
-  expect(app.window.sessionStorage.getItem("new-device")).toBe(device.id);
-  expect(app.indexedDB.store.add).toHaveBeenCalledBefore(app.location.reload);
+  expect(app.window.sessionStorage.length).toBe(0);
+  expect(app.indexedDB.store.add).toHaveBeenCalledOnce();
+  expect(app.location.reload).not.toHaveBeenCalled();
+  expect(app.navigator.credentials.get).not.toHaveBeenCalled();
+  expect(app.requests("status")).toHaveLength(1);
 });
 
 it.each(["", code.slice(1), code + "a", "!".repeat(32)])(

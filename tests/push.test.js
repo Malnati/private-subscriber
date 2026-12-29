@@ -120,7 +120,7 @@ it("evita autenticação concorrente e cancela a inscrição se a página sair d
   result.resolve(current);
   await settle();
   expect(current.unsubscribe).toHaveBeenCalledOnce();
-  expect(app.navigator.credentials.get).not.toHaveBeenCalled();
+  expect(app.navigator.credentials.get).toHaveBeenCalledOnce();
 });
 
 // Estes controles são opcionais no bundle e não estão no HTML atual.

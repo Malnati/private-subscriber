@@ -31,8 +31,19 @@ const state = (data = {}) => ({
     ...data,
   }),
 });
-const multi = (options = {}) =>
-  browser({ ...config, stored, routes: { status: () => state() }, ...options });
+const multi = async (options = {}) => {
+  const app = await browser({
+    ...config,
+    stored,
+    routes: { status: () => state() },
+    ...options,
+  });
+  for (const button of app.document.querySelectorAll("[data-unlock]")) {
+    button.click();
+    await settle();
+  }
+  return app;
+};
 const addresses = (app) =>
   [...app.get("provider-list").children].map((el) => el.textContent);
 const group = (app, address) =>
@@ -114,8 +125,9 @@ it("pareia somente com o Provider escolhido e guarda uma chave separada", async 
   expect(routed(app, "verify")).toEqual([second]);
   expect(app.indexedDB.data.get("device")).toBe(extra);
   expect(app.indexedDB.data.get("device:" + second)).toEqual(device);
-  expect(app.window.sessionStorage.getItem("new-provider")).toBe(second);
-  expect(app.location.reload).toHaveBeenCalledOnce();
+  expect(app.window.sessionStorage.length).toBe(0);
+  expect(app.location.reload).not.toHaveBeenCalled();
+  expect(routed(app, "status")).toContain(second);
 });
 
 it.each(["pair", "verify"])(
@@ -420,12 +432,11 @@ it.each([server, second])(
   async (address) => {
     const app = await multi();
     const pending = Promise.withResolvers();
-    const credentials = await app.navigator.credentials.get();
-    app.navigator.credentials.get.mockReturnValueOnce(pending.promise);
+    app.routes.read = () => pending.promise;
     const reading = group(app, address).querySelector("button").onclick();
     await settle();
     await select(app, address === second ? server : second);
-    pending.resolve(credentials);
+    pending.resolve({ id: "operation", sessionBound: true });
     await reading;
     expect(app.requests("verify")).toHaveLength(0);
     expect(app.get("message").textContent).toBe("");

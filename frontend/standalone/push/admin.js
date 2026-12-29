@@ -116,6 +116,7 @@ function de(e, t, o = () => import("./decoder.js")) {
   let w =
     "[ERRO] C\xE2mera ou leitor indispon\xEDvel. Feche outros apps de c\xE2mera e tente novamente ou digite ou cole o c\xF3digo.";
   r.onclick = async () => {
+    if (!opened) return;
     if (!T.hidden) return m();
     let c = n.navigator.mediaDevices;
     if (!c?.getUserMedia) {
@@ -192,12 +193,12 @@ function de(e, t, o = () => import("./decoder.js")) {
         L = k.getContext("2d", { willReadFrequently: !0 });
       v.timer = n.setTimeout(q, 200);
     } catch (b) {
-      v === f &&
-        g(
-          b?.name === "NotAllowedError"
-            ? "[AVISO] Acesso \xE0 c\xE2mera negado. Autorize a c\xE2mera nas configura\xE7\xF5es do site ou digite ou cole o c\xF3digo."
-            : w,
-        );
+      if (v === f && b?.name === "NotAllowedError") {
+        g("Autorize a câmera nas configurações do site.", false);
+        cameraDenied();
+        return;
+      }
+      if (v === f) g(w);
     }
   };
 }
@@ -264,11 +265,22 @@ async function ee(e, t, o, n, i, r, u) {
   if (u && (o === "pair" ? h.rp?.id : h.rpId) !== u) throw Error();
   h.challenge = await pe(n, T);
   let f = o === "pair";
-  if (f) h.user.id = V(h.user.id);
-  else for (let g of h.allowCredentials) g.id = V(g.id);
+  if (f) {
+    h.user.id = V(h.user.id);
+    h.authenticatorSelection = {
+      ...h.authenticatorSelection,
+      userVerification: "required",
+    };
+  } else {
+    if (!h.allowCredentials?.length) throw Error();
+    h.userVerification = "required";
+    for (let g of h.allowCredentials) g.id = V(g.id);
+  }
+  r();
   let y = await t[f ? "create" : "get"]({ publicKey: h });
   r();
-  let S = await e("verify", { id: p, response: Ee(y) });
+  let S = await e(f ? "verify" : "session", { id: p, response: Ee(y) });
+  r();
   if (f) {
     let g = new TextEncoder().encode(j(y.rawId) + "." + i.spki),
       m = await J.digest("SHA-256", g),
@@ -377,6 +389,13 @@ function storage(provider, operation, value) {
   });
 }
 async function request(provider, action, payload) {
+  const session = provider.session;
+  if (
+    !["unlock", "session", "pair"].includes(action) &&
+    !(action === "verify" && payload.response)
+  ) {
+    if (!session || (action !== "logout" && !active(provider))) throw Error();
+  }
   const response = await fetch("/vault/" + action, {
     method: "POST",
     credentials: "omit",
@@ -386,12 +405,21 @@ async function request(provider, action, payload) {
     referrerPolicy: "origin",
     headers: {
       "Content-Type": "application/json",
+      ...(session ? { "X-Private-Session": session.token } : {}),
       ...(provider.registered ? { [serverHeader]: provider.address } : {}),
     },
     body: JSON.stringify(payload),
     signal: window.AbortSignal.timeout(16e3),
+    keepalive: action === "logout",
   });
-  if (!response.ok) throw Error();
+  if (action !== "logout" && session && provider.session !== session)
+    throw Error();
+  if (!response.ok) {
+    if (response.status === 401 && session && action !== "logout")
+      endSession(provider, false);
+    if (response.status === 410 && action === "unlock") provider.missing = true;
+    throw Error();
+  }
   return response.json();
 }
 let page, feedbackPage, temporaryNotice;
@@ -443,6 +471,12 @@ function selectProvider(provider) {
   }
   showPage("providers", page !== "providers");
   if (!provider.device) serverNotice();
+  else if (!provider.session)
+    l(
+      "Use o botão Desbloquear deste servidor para consultar sua caixa.",
+      false,
+      "providers",
+    );
   else if (provider.failed)
     l(
       "Confira a conexão. A consulta será repetida automaticamente.",
@@ -487,6 +521,7 @@ function renderProvider() {
 }
 
 function showPage(name, focus = true) {
+  if (!opened) return;
   if (page !== name) {
     navigationVersion++;
     ae();
@@ -503,7 +538,7 @@ function showPage(name, focus = true) {
   a("page-description").textContent =
     page === "providers"
       ? "Leia o QR Code de um servidor para adicioná-lo. Toque no endereço para gerenciar o vínculo."
-      : "Cada leitura exige sua chave de acesso. O conteúdo desaparece ao sair ou após 30 segundos.";
+      : "A sessão dura até 15 minutos. A mensagem aberta é ocultada ao sair ou após 30 segundos.";
   renderProvider();
   renderState();
   if (focus) {
@@ -519,7 +554,15 @@ for (const name of ["providers", "topics"]) {
 function renderState() {
   const onProviders = page === "providers";
   const all = registered();
-  const ready = all.filter((provider) => provider.approved);
+  const ready = all.filter((provider) => provider.approved && provider.session);
+  a("unlock-list").hidden = !all.some((p) => p.device && !p.session);
+  a("unlock-list").replaceChildren(
+    ...all.filter((p) => p.device && !p.session).map(unlockButton),
+  );
+  a("lock").hidden = !all.some((p) => p.session);
+  a("access").hidden = !a("lock").hidden;
+  if (!a("access").hidden)
+    step("key", "Crie uma chave com o convite do terminal para abrir a caixa.");
   const total = ready.reduce((count, p) => count + p.count, 0);
   a("message-count").textContent = !ready.some((p) => p.hasTopics)
     ? "Nenhum tópico disponível. Nenhuma mensagem na caixa. Confira o cadastro com o administrador."
@@ -538,7 +581,9 @@ function renderState() {
     : "Os tópicos aparecem após a confirmação do vínculo pelo servidor. Confira cada servidor em Providers.";
   a("settings").hidden = onProviders || !primary.approved;
   a("identity").hidden =
-    !selected.device || (!onProviders && selected.approved);
+    !selected.device ||
+    !selected.session ||
+    (!onProviders && selected.approved);
   a("identity-provider").textContent = selected.address;
   a("approval-hint").hidden = selected.approved || !selected.confirmed;
   a("device").textContent =
@@ -548,15 +593,17 @@ function renderState() {
   for (const provider of all) {
     provider.note.textContent = !provider.device
       ? "Selecione este servidor em Providers e vincule o aparelho."
-      : provider.failed
-        ? "Confira a conexão. A consulta será repetida automaticamente."
-        : provider.missing
-          ? "Vínculo ausente. Confira o aparelho em Providers."
-          : !provider.approved
-            ? "Aguardando a aprovação do vínculo."
-            : !provider.hasTopics
-              ? "Nenhum tópico disponível."
-              : "";
+      : !provider.session
+        ? "Desbloqueie esta caixa com a chave de acesso do servidor."
+        : provider.failed
+          ? "Confira a conexão. A consulta será repetida automaticamente."
+          : provider.missing
+            ? "Vínculo ausente. Confira o aparelho em Providers."
+            : !provider.approved
+              ? "Aguardando a aprovação do vínculo."
+              : !provider.hasTopics
+                ? "Nenhum tópico disponível."
+                : "";
     provider.note.hidden = !provider.note.textContent;
   }
 }
@@ -572,13 +619,15 @@ function unavailable(provider) {
 
 async function poll(provider) {
   const device = provider.device;
-  if (!device || document.hidden || provider.pending) return;
+  if (!device || document.hidden || provider.pending || !active(provider))
+    return;
   const ticket = {};
   provider.pending = ticket;
   const current = () =>
     !document.hidden &&
     provider.pending === ticket &&
-    provider.device === device;
+    provider.device === device &&
+    active(provider);
   const report = (message, error = false) => {
     if (registered().length === 1 || provider === selected)
       l(message, error, registered().length === 1 ? null : "providers");
@@ -624,7 +673,7 @@ async function poll(provider) {
       if (!provider.approved || provider.failed) {
         if (registered().length === 1)
           l(
-            "🔐 Toque em uma mensagem e confirme sua identidade para ler.",
+            "🔐 Toque em uma mensagem para ler durante a sessão.",
             false,
             "topics",
           );
@@ -663,6 +712,7 @@ function ge() {
 }
 function ne() {
   if (
+    !opened ||
     !page ||
     !d?.rpId ||
     document.hidden ||
@@ -694,6 +744,7 @@ function Q(e, t, o) {
   n && (n.onclick = () => ye(n, t, o));
 }
 async function ye(e, t, o) {
+  if (!opened) return;
   if (A) {
     K &&
       l(
@@ -704,19 +755,17 @@ async function ye(e, t, o) {
   ((A = !0),
     C.hide(),
     (e.disabled = !0),
-    l(
-      "\u23F3 Opera\xE7\xE3o em curso. Confirme sua identidade se solicitado e aguarde.",
-    ));
+    l("⏳ Operação em curso. Aguarde a confirmação."));
   try {
     await t();
   } catch {
-    l("[ERRO] Opera\xE7\xE3o n\xE3o confirmada. " + o, !0);
+    if (opened) l("[ERRO] Opera\xE7\xE3o n\xE3o confirmada. " + o, !0);
   } finally {
     ((A = !1), (e.disabled = !1));
   }
 }
 function F() {
-  if (document.hidden) throw Error();
+  if (!opened || document.hidden) throw Error();
 }
 Q(
   "pair",
@@ -736,10 +785,16 @@ Q(
         F,
         d.rpId,
       );
-    (await storage(provider, "add", { id: i.device, key: o }),
-      window.sessionStorage.setItem("new-provider", provider.address),
-      window.sessionStorage.setItem("new-device", i.device),
-      location.reload());
+    F();
+    await storage(provider, "add", { id: i.device, key: o });
+    const saved = await storage(provider, "load", "device");
+    if (saved?.id !== i.device || !saved.key) throw Error();
+    provider.device = saved;
+    F();
+    startSession(provider, i);
+    showPage("topics");
+    ne();
+    await poll(provider);
   },
   "Confira a conex\xE3o e a chave de acesso. Solicite outro c\xF3digo pelo terminal privado e repita em 60 segundos.",
 );
@@ -747,26 +802,24 @@ async function Y(e, t = {}, provider = primary) {
   const s = provider.device;
   if (!s || !provider.approved) throw Error();
   const startedOn = navigationVersion;
-  let o,
-    n = await ee(
-      provider.api,
-      navigator.credentials,
-      e,
-      s.key,
-      { device: s.id, ...t },
-      () => {
-        F();
-        // Do not verify a one-time read after leaving the list during WebAuthn.
-        if (
-          !provider.approved ||
-          provider.device !== s ||
-          (e === "read" && startedOn !== navigationVersion)
-        )
-          throw Error();
-        o = C.version();
-      },
-      d.rpId,
-    );
+  F();
+  const session = provider.session;
+  if (!active(provider)) throw Error();
+  const operation = await provider.api(e, { device: s.id, ...t });
+  F();
+  if (
+    !operation.id ||
+    operation.sessionBound !== true ||
+    !provider.approved ||
+    provider.device !== s ||
+    provider.session !== session ||
+    !active(provider) ||
+    (e === "read" && startedOn !== navigationVersion)
+  )
+    throw Error();
+  const o = C.version();
+  const n = await provider.api("verify", { id: operation.id });
+  if (!active(provider) || provider.session !== session) throw Error();
   if (e === "read") {
     if ((F(), n.envelope)) {
       let i = await B(s.key, n.envelope);
@@ -774,6 +827,8 @@ async function Y(e, t = {}, provider = primary) {
       if (
         d.rpId &&
         (!provider.approved ||
+          !active(provider) ||
+          provider.session !== session ||
           provider.device !== s ||
           !Number.isSafeInteger(n.expires) ||
           Date.now() >= n.expires * 1000)
@@ -941,6 +996,7 @@ Q(
       if (existing) await existing.unsubscribe();
     }
     await storage(provider, "remove");
+    revoke(provider);
     provider.pending = null;
     provider.group.remove();
     provider.group = null;
@@ -1007,11 +1063,28 @@ a("clear").onclick = async () => {
     refresh(e.provider);
   }
 };
-window.addEventListener("pagehide", we);
-window.addEventListener("pageshow", ne);
+window.addEventListener("pagehide", () => {
+  we();
+  lockAll();
+});
+window.addEventListener("pageshow", resume);
 window.addEventListener("blur", () => C.hide());
 document.addEventListener("visibilitychange", () => {
-  document.hidden ? we() : ne();
+  if (!document.hidden) return resume();
+  we();
+  if (attempt) {
+    cancelAttempt();
+    if (!opened) {
+      retry.hidden = false;
+      step("key", "A verificação foi interrompida. Toque em Tentar novamente.");
+      retry.textContent = "Tentar novamente";
+    }
+  }
+  hiddenSince = Date.now();
+  window.clearTimeout(backgroundTimer);
+  backgroundTimer = window.setTimeout(() => {
+    if (document.hidden) lockAll();
+  }, 60000);
 });
 function xe() {
   (window.clearTimeout(ve), (ve = window.setTimeout(ae, 6e4)));
@@ -1091,12 +1164,9 @@ a("scan").addEventListener("click", () => {
   navigationVersion++;
   ae();
 });
-me(
-  window,
-  matchMedia("(display-mode: standalone)").matches || navigator.standalone,
-  a("install"),
-  l,
-);
+const mode = matchMedia("(display-mode: standalone)");
+const installed = () => mode.matches || navigator.standalone === true;
+me(window, installed(), a("install"), l);
 async function ke() {
   let e = await fetch("/reader.json", {
     credentials: "omit",
@@ -1106,6 +1176,8 @@ async function ke() {
   if (
     !e.ok ||
     ((d = await e.json()), location.origin !== d.origin || !d.storage || !Ae) ||
+    !navigator.credentials?.get ||
+    !navigator.credentials?.create ||
     window.top !== window ||
     d.rpId !== location.hostname
   )
@@ -1152,21 +1224,15 @@ async function ke() {
       registered()[0] ??
       primary);
   if (expected && selected?.device?.id !== expected) throw Error();
-  const link = matchProvider(location.origin + "/" + location.search);
-  if (link && !link.device && !expected) await saveServer(link);
-  else if (!selected.device && selected.registered) serverNotice();
-  else if (
-    !selected.device &&
-    location.search === "?provider=" + legacyServer + "/" &&
-    !link
-  )
-    l("Servidor indisponível. Confira o endereço com o operador.", true);
+  requestedProvider = matchProvider(location.origin + "/" + location.search);
+  invalidLink =
+    location.search === "?provider=" + legacyServer + "/" && !requestedProvider;
   window.localStorage.clear();
   window.sessionStorage.clear();
   window.history.replaceState(null, "", "/");
-  showPage(selected.device ? "topics" : "providers", false);
-  ne();
-  a("navigation").hidden = a("scan").hidden = false;
+}
+
+async function enablePush() {
   if (
     (d.rpId &&
       !("serviceWorker" in navigator) &&
@@ -1187,9 +1253,352 @@ async function ke() {
     return re();
   }
 }
-ke().catch(() =>
-  l(
-    "[ERRO] Recursos de seguran\xE7a indispon\xEDveis. Verifique a origem, o armazenamento e o bloqueio de tela ou use o terminal privado.",
-    !0,
-  ),
-);
+
+// Access is granted only to this document. No assertion or session token is
+// written to storage, a URL or a service worker.
+let started = false;
+let opened = false,
+  initialized = false,
+  attempt,
+  observedPermission;
+let requestedProvider, invalidLink, hiddenSince, backgroundTimer;
+const retry = a("access-retry");
+
+function step(name, message, ready = false) {
+  const line = a(name + "-state");
+  line.textContent = message;
+  line.parentElement.toggleAttribute("data-ready", ready);
+}
+
+function cancelAttempt() {
+  attempt = undefined;
+  retry.disabled = false;
+}
+
+function startSession(provider, result) {
+  if (
+    !/^[A-Za-z0-9_-]{43}$/.test(result.session) ||
+    !Number.isInteger(result.expiresIn) ||
+    result.expiresIn <= 0 ||
+    result.expiresIn > 900
+  )
+    throw Error();
+  const ttl = result.expiresIn * 1000;
+  const session = { token: result.session, until: Date.now() + ttl };
+  provider.session = session;
+  provider.missing = false;
+  session.timer = window.setTimeout(() => {
+    if (provider.session === session) endSession(provider);
+  }, ttl);
+}
+
+function active(provider) {
+  if (!opened || !provider.session) return false;
+  if (Date.now() >= provider.session.until) {
+    endSession(provider);
+    return false;
+  }
+  return true;
+}
+
+function revoke(provider, notify = true) {
+  if (!provider.session) return;
+  window.clearTimeout(provider.session.timer);
+  if (notify)
+    void provider.api("logout", { device: provider.device.id }).catch(() => {});
+  provider.session = null;
+  provider.pending = null;
+  provider.approved = provider.confirmed = false;
+  if (provider === primary) D = false;
+  if (P?.provider === provider) C.hide();
+  provider.render?.();
+}
+
+function endSession(provider, notify = true) {
+  revoke(provider, notify);
+  if (registered().some((p) => p.session)) {
+    renderState();
+    l("Sessão encerrada. Desbloqueie o servidor para consultar a caixa.", true);
+  } else lockAll();
+}
+
+function lockAll() {
+  opened = false;
+  cancelAttempt();
+  navigationVersion++;
+  ge();
+  ae();
+  if (!a("scan-panel").hidden) a("cancel-scan").click();
+  for (const provider of providers.values()) revoke(provider);
+  a("access").hidden = false;
+  a("workspace").hidden = a("navigation").hidden = a("scan").hidden = true;
+  a("reader").hidden = a("lock").hidden = a("unlock-list").hidden = true;
+  a("device").textContent = "";
+  a("reset-missing").hidden = true;
+  a("page-title").textContent = "Leitor protegido";
+  a("page-description").textContent = "";
+  l("");
+  step("key", "Use sua chave de acesso para continuar.");
+  retry.hidden = false;
+  retry.textContent = "Desbloquear";
+}
+
+function cameraDenied() {
+  lockAll();
+  step(
+    "camera",
+    navigator.mediaDevices?.getUserMedia
+      ? "Autorize a câmera nas configurações do site ou do aparelho e tente novamente."
+      : "Câmera indisponível. Abra o app instalado por HTTPS em um aparelho com câmera.",
+  );
+  step("key", "Aguardando a permissão da câmera.");
+  retry.textContent = "Verificar câmera";
+}
+
+async function cameraReady() {
+  if (!navigator.mediaDevices?.getUserMedia) throw Error();
+  let permission;
+  try {
+    permission = await navigator.permissions?.query({ name: "camera" });
+  } catch {
+    // Older Safari versions only report access through getUserMedia.
+  }
+  if (permission && permission !== observedPermission) {
+    observedPermission = permission;
+    permission.addEventListener("change", () => {
+      if (permission === observedPermission && permission.state !== "granted")
+        cameraDenied();
+    });
+  }
+  if (permission?.state === "denied") throw Error();
+  if (permission?.state === "granted") return;
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: true,
+    audio: false,
+  });
+  const tracks = stream.getTracks();
+  try {
+    if (!tracks.some((track) => track.readyState !== "ended")) throw Error();
+  } finally {
+    for (const track of tracks) track.stop();
+  }
+}
+
+function resume() {
+  if (document.hidden) return;
+  window.clearTimeout(backgroundTimer);
+  if (hiddenSince !== undefined && Date.now() - hiddenSince >= 60000) lockAll();
+  hiddenSince = undefined;
+  if (!opened) {
+    if (!started) void startAccess();
+    return;
+  }
+  if (!installed()) {
+    lockAll();
+    void startAccess();
+    return;
+  }
+  if (observedPermission?.state === "denied") return cameraDenied();
+  for (const provider of registered()) if (provider.session) active(provider);
+  ne();
+}
+
+async function authenticate(provider, ticket) {
+  const device = provider.device;
+  const check = () => {
+    if (
+      ticket !== attempt ||
+      document.hidden ||
+      !installed() ||
+      provider.device !== device
+    )
+      throw Error();
+  };
+  const result = await ee(
+    provider.api,
+    navigator.credentials,
+    "unlock",
+    device.key,
+    { device: device.id },
+    check,
+    d.rpId,
+  );
+  check();
+  startSession(provider, result);
+}
+
+function unlockButton(provider) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "quiet";
+  button.dataset.unlock = provider.address;
+  button.textContent = "Desbloquear " + provider.address;
+  button.onclick = async () => {
+    if (!opened || attempt || A || provider.session) return;
+    const ticket = (attempt = {});
+    button.disabled = true;
+    try {
+      await authenticate(provider, ticket);
+      renderState();
+      ne();
+      void poll(provider);
+    } catch {
+      if (opened)
+        l(
+          "Acesso não confirmado. Confira a chave do servidor e toque em Desbloquear.",
+          true,
+        );
+    } finally {
+      button.disabled = false;
+      if (attempt === ticket) cancelAttempt();
+    }
+  };
+  return button;
+}
+
+async function enter() {
+  opened = true;
+  a("workspace").hidden = false;
+  a("navigation").hidden = a("scan").hidden = false;
+  retry.hidden = true;
+  a("reset-missing").hidden = true;
+  l("");
+  const link = requestedProvider;
+  requestedProvider = null;
+  if (link && !link.device) await saveServer(link);
+  else if (!selected.device && selected.registered) serverNotice();
+  else if (!selected.device && invalidLink)
+    l("Servidor indisponível. Confira o endereço com o operador.", true);
+  if (!opened) return;
+  showPage(selected.device ? "topics" : "providers", false);
+  ne();
+  if (!R) void enablePush();
+  else void re();
+}
+
+async function startAccess(target) {
+  if (attempt || opened || document.hidden) return;
+  started = true;
+  const ticket = (attempt = {});
+  const current = () => attempt === ticket && !document.hidden && installed();
+  retry.disabled = true;
+  a("reset-missing").hidden = true;
+  l("");
+  try {
+    if (!installed()) {
+      step("camera", "Aguardando a instalação.");
+      step("key", "Aguardando as verificações.");
+      step(
+        "install",
+        "Você está em uma aba. Instale pelo menu do navegador e abra pelo ícone. No iPhone, use Compartilhar e Adicionar à Tela de Início.",
+      );
+      retry.hidden = true;
+      return;
+    }
+    step("install", "Aberto pelo ícone do aplicativo.", true);
+    step("camera", "Permita o acesso à câmera para continuar.");
+    try {
+      await cameraReady();
+    } catch {
+      if (current()) cameraDenied();
+      return;
+    }
+    if (!current()) return;
+    step("camera", "Permissão concedida.", true);
+    step("key", "Verificando a chave deste aparelho…");
+    if (!initialized) {
+      providers.clear();
+      a("deliveries").replaceChildren();
+      selected = null;
+      await ke();
+      if (!selected) {
+        retry.hidden = false;
+        step(
+          "key",
+          "Verifique o servidor com o administrador e tente novamente.",
+        );
+        return;
+      }
+      initialized = true;
+    }
+    if (!current()) return;
+    if (target) selected = target;
+    if (!selected.device)
+      selected = registered().find((p) => p.device) ?? selected;
+    if (selected.device) {
+      step(
+        "key",
+        "Confirme sua identidade para abrir " + selected.address + ".",
+      );
+      try {
+        await authenticate(selected, ticket);
+      } catch {
+        if (!current()) return;
+        step(
+          "key",
+          selected.missing
+            ? "Vínculo revogado ou expirado. Remova o vínculo local e solicite outro convite."
+            : "Acesso não confirmado. Use sua chave de acesso, biometria ou PIN e tente novamente.",
+        );
+        a("reset-missing").hidden = !selected.missing;
+        retry.hidden = false;
+        retry.textContent = "Desbloquear";
+        const alternatives = registered().filter(
+          (p) => p.device && p !== selected,
+        );
+        a("unlock-list").replaceChildren(
+          ...alternatives.map((provider) => {
+            const button = unlockButton(provider);
+            button.onclick = () => startAccess(provider);
+            return button;
+          }),
+        );
+        a("unlock-list").hidden = !alternatives.length;
+        return;
+      }
+    }
+    if (current()) await enter();
+  } catch {
+    if (!current()) return;
+    lockAll();
+    step(
+      "key",
+      "Confira o bloqueio de tela, o suporte a passkeys e a conexão.",
+    );
+    l(
+      "[ERRO] Recursos de segurança indisponíveis. Verifique a origem, o armazenamento e o bloqueio de tela ou use o terminal privado.",
+      true,
+    );
+  } finally {
+    if (attempt === ticket) cancelAttempt();
+  }
+}
+retry.onclick = () => startAccess();
+a("lock").onclick = lockAll;
+a("reset-missing").onclick = async () => {
+  if (
+    !selected?.missing ||
+    opened ||
+    attempt ||
+    !window.confirm(
+      "Remover o vínculo local revogado de " + selected.address + "?",
+    )
+  )
+    return;
+  try {
+    await storage(selected, "remove");
+    initialized = false;
+    selected = null;
+    await startAccess();
+  } catch {
+    l(
+      "[ERRO] Verifique o armazenamento local e tente remover o vínculo novamente.",
+      true,
+    );
+  }
+};
+mode.addEventListener?.("change", () => {
+  if (!installed()) lockAll();
+  void startAccess();
+});
+void startAccess();

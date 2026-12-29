@@ -100,7 +100,11 @@ it("reutiliza o servidor anunciado sem enviar o cabeçalho para reader.json", as
       mode: "same-origin",
       redirect: "error",
       referrerPolicy: "origin",
-      headers: { [header]: server, "Content-Type": "application/json" },
+      headers: {
+        [header]: server,
+        "X-Private-Session": "s".repeat(43),
+        "Content-Type": "application/json",
+      },
     },
   });
 });
@@ -129,7 +133,7 @@ it.each([{ worker: false }, { register: vi.fn(reject) }])(
 );
 
 it("oferece a instalação uma vez e orienta a abrir pelo ícone", async () => {
-  const app = await browser();
+  const app = await browser({ standalone: false });
   const prompt = vi.fn(async () => ({ outcome: "accepted" }));
   app.event(app.window, "beforeinstallprompt", { prompt });
   expect(app.get("install").hidden).toBe(false);
@@ -147,7 +151,7 @@ it.each([
 ])(
   "orienta a instalação manual se o diálogo falhar %#",
   async (prompt, message) => {
-    const app = await browser();
+    const app = await browser({ standalone: false });
     app.event(app.window, "beforeinstallprompt", { prompt });
     await app.click("install");
     expect(app.get("install").hidden).toBe(true);
