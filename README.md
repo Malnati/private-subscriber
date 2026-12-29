@@ -29,7 +29,7 @@
 *Capturas do PWA no Chromium com dados fictícios. Selecione uma imagem para ampliá-la.*
 
 1. **Vincule o aparelho.** Leia o QR Code ou digite o código do terminal. Crie a chave de acesso e confirme a aprovação do aparelho.
-2. **Escolha uma mensagem.** Abra a mensagem em até 60 segundos após a publicação. A caixa indica quais permitem uma única leitura.
+2. **Escolha uma mensagem.** Confira a validade a partir da publicação e a indicação de leitura única antes de abrir.
 3. **Confirme sua identidade.** O texto fica visível por até 30 segundos. Você pode copiá-lo ou solicitar a exclusão. Ao sair da tela, o app oculta o conteúdo.
 
 ## Primeiros passos
