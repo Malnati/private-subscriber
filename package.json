@@ -9,8 +9,8 @@
     "test": "node scripts/test.mjs",
     "coverage": "node scripts/test.mjs --coverage",
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "check:worker": "wrangler deploy --dry-run",
+    "deploy": "node scripts/validate-pwa.mjs && wrangler deploy",
+    "check:worker": "npm run deploy -- --dry-run",
     "test:e2e": "playwright test",
     "package": "bash scripts/package.sh"
   },

@@ -22,6 +22,7 @@ for file in "${files[@]}"; do
   test -s "$src" && test ! -L "$src" || { echo "Arquivo inválido: $src" >&2; exit 1; }
   install -m 644 "$src" "$dir/public/"
 done
+node scripts/validate-pwa.mjs "$dir/public"
 install -m 644 LICENSE INSTALL.md "$dir/"
 install -m 644 examples/{Caddyfile,reader.example.json} "$dir/examples/"
 printf '%s\n' "$tag" > "$dir/VERSION"
