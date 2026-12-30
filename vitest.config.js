@@ -2,6 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    reporters: [["json", { stdout: true }]],
     include: ["tests/**/*.test.js"],
     coverage: {
       reportOnFailure: true,

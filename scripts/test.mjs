@@ -14,7 +14,6 @@ function report() {
     [
       cli,
       "run",
-      "--reporter=json",
       "--includeTaskLocation",
       "--silent",
       ...(coverage ? ["--coverage"] : []),

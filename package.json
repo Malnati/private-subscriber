@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "test": "node scripts/test.mjs",
@@ -16,9 +16,9 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@vitest/coverage-v8": "^4.1.12",
-    "jsdom": "^29.1.1",
-    "vitest": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   },
   "description": "Deploy an installable private inbox with passkeys and Web Push on Cloudflare Workers.",

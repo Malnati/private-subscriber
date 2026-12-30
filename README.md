@@ -32,7 +32,7 @@ O Worker serve o PWA com Workers Static Assets e usa o Service Binding `READER` 
 
 [Escolha os endereços](docs/cloudflare.md#escolha-os-endereços) e publique o leitor e o [Private Topic](https://github.com/Malnati/private-topic) separadamente. Depois, [conecte o Reader](docs/cloudflare.md#conecte-o-reader). Para publicar o PWA com Caddy, use o [pacote estático de uma release](docs/releases.md).
 
-Para testar o template localmente, use Node.js 24 e execute `npm ci` e `npm run dev` na raiz. O leitor dispensa secrets e o checkout do backend.
+Para testar o template localmente, use Node.js 24.15 ou posterior da série 24 e execute `npm ci` e `npm run dev` na raiz. O leitor dispensa secrets e o checkout do backend.
 
 ## Instância da Aneety
 
@@ -76,7 +76,7 @@ Você pode [adicionar outros servidores autorizados por QR Code](docs/uso.md#adi
 
 ## Testes unitários
 
-Com Node.js 24, execute `npm ci` e `npm run --silent coverage` na raiz do projeto. Consulte o [guia de testes](docs/testes.md) para interpretar a cobertura e acrescentar cenários.
+Com Node.js 24.15 ou posterior da série 24, execute `npm ci` e `npm run --silent coverage` na raiz do projeto. Consulte o [guia de testes](docs/testes.md) para interpretar a cobertura e acrescentar cenários.
 
 ## Comunidade
 

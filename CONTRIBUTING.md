@@ -6,7 +6,7 @@ Comece pelo [código de conduta](CODE_OF_CONDUCT.md). Para discutir uma ideia an
 
 Crie uma branch a partir de `main` no seu fork ou no repositório, se tiver permissão. Execute os comandos na raiz do projeto.
 
-Use Node.js 24 e npm. A suíte usa dados fictícios e simula o navegador, WebAuthn, câmera e notificações.
+Use npm e Node.js 24.15 ou posterior da série 24. Veja as outras versões compatíveis no [guia de testes](docs/testes.md). A suíte usa dados fictícios e simula o navegador, WebAuthn, câmera e notificações.
 
 ```sh
 npm ci
