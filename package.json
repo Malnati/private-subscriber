@@ -18,7 +18,7 @@
     "@playwright/test": "^1.66.1",
     "@vitest/coverage-v8": "^4.1.12",
     "jsdom": "^29.1.1",
-    "vitest": "^4.1.12",
+    "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   },
   "description": "Deploy an installable private inbox with passkeys and Web Push on Cloudflare Workers.",
