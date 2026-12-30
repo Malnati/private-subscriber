@@ -1,95 +1,19 @@
-# Accessibility
+# Acessibilidade no Private Subscriber
 
-<!-- 
-Include a brief statement describing why accessibility matters to your
-project, who should be able to use and contribute to it, and what this
-document covers, such as your accessibility commitments, contributor
-expectations, and issue-reporting process.
+## Encontrou uma barreira?
 
-Write for people who may read this after encountering a barrier. Use plain
-language and describe user experiences rather than relying on legal
-language, technical jargon, or standards codes.
--->
+[Abra um relato de acessibilidade](https://github.com/Malnati/private-subscriber/issues/new?template=acessibilidade.yml) e conte qual tarefa tentou fazer, onde encontrou dificuldade e o que ajudaria. Se quiser, inclua o ambiente e a tecnologia assistiva utilizada. Você pode enviar apenas texto, sem informar deficiência ou diagnóstico.
 
-## Priorities
+A issue é pública. Use dados fictícios. Se a barreira também expuser informações privadas, siga a [política de segurança](SECURITY.md).
 
-<!--
-Describe the outcomes the project prioritizes and how it works toward them.
-If you name a WCAG level as an accessibility target, make clear that it is
-an aspirational goal rather than a verified conformance claim. Only claim
-conformance after an evaluation, and identify the evaluated scope, date,
-method, and evaluator. Also describe the areas you prioritize, such as
-keyboard, screen reader, content, or language support.
--->
+## Como verificar mudanças
 
-## Contributor expectations
+Com VoiceOver ou TalkBack, confira a ordem de leitura ao escolher um servidor, cancelar a passkey e voltar a **Desbloquear**. Aumente o texto e teste a navegação por teclado quando disponível. Verifique o anúncio de erros e a mudança de foco quando a mensagem for ocultada.
 
-<!--
-Describe the accessibility guardrails that apply to contributions,
-including relevant testing, documentation, and continuous integration
-checks. Name specific tools only when the project uses them, and explain
-what evidence contributors should include with user-facing changes.
--->
+O aplicativo exige permissão de câmera antes de liberar a caixa. O convite também pode ser digitado em **Código do terminal**, mas expira em 60 segundos. Se faltar tempo, solicite um novo convite ao operador. Na leitura, confira se o leitor de tela deixa de anunciar conteúdo oculto quando a caixa é bloqueada.
 
-## Reporting accessibility issues
+Na documentação, dê nomes descritivos aos links e forneça texto alternativo para imagens informativas. Registre no pull request as etapas verificadas, o ambiente e os limites do teste manual.
 
-<!--
-Provide a direct, accessible way to report a barrier or request help.
-Invite useful context such as the affected task, URL, observed behavior,
-browser, operating system, and assistive technology. Make screenshots or
-recordings optional and do not require disability disclosure.
--->
+## Acompanhamento
 
-### Severity
-
-<!--
-If your project uses severity levels, define them and give practical
-examples based on how strongly a barrier affects a user's ability to
-complete a task. Keep labels consistent with your issue template and
-resolution targets if those processes exist. Maintainers can assign or
-confirm severity during triage; reporters do not need to.
--->
-
-### How we respond
-
-<!--
-Explain what reporters can expect after submitting an accessibility issue,
-including acknowledgement, status updates, workarounds, expected timelines,
-and opportunities to verify a fix. Use commitments your project can
-consistently uphold.
--->
-
-## Ownership and maintenance
-
-<!--
-Identify the team, role, or maintainer responsible for accessibility and
-describe their responsibilities to the project. Include the review cadence
-and how ownership transfers when responsibilities change.
--->
-
-## Supported environments
-
-<!--
-List the platforms, devices, browsers, input methods, and assistive
-technologies the project supports or has tested. Include versions where
-useful, note partial support, and avoid implying support for combinations
-that have not been evaluated.
--->
-
-## Known limitations
-
-<!--
-Describe known barriers in terms of the affected user experience, such as
-"videos do not have captions," rather than standards codes. Include
-available workarounds or equivalent access and link to tracked issues. If
-no limitations are currently documented, describe what has been tested
-instead of claiming that no barriers exist.
--->
-
-## Feedback and improvements
-
-<!--
-Explain how users and contributors can suggest improvements to this
-statement or the project's accessibility practices. Direct active
-accessibility barriers to the reporting process above.
--->
+A manutenção considera o impacto na tarefa e a existência de alternativas ao priorizar os relatos. Acompanhe a issue para discutir ajustes e conferir a correção. As [WCAG 2.2, nível AA](https://www.w3.org/TR/WCAG22/) orientam o conteúdo web. Este guia não certifica conformidade.

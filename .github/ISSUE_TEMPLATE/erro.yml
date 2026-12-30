@@ -1,0 +1,36 @@
+name: Relatar um erro
+description: Descreva um problema reproduzível com dados fictícios.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Esta issue do Private Subscriber é pública. Use exemplos fictícios, sem dados pessoais, convites, tokens ou mensagens reais.
+        Para vulnerabilidades, siga a [política de segurança](https://github.com/Malnati/private-subscriber/blob/main/SECURITY.md).
+  - type: textarea
+    id: passos
+    attributes:
+      label: Quais passos levam ao erro?
+      description: Por exemplo, ao cancelar a autenticação, não consegui encontrar o botão para desbloquear.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava?
+      description: Descreva o resultado esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: O que aconteceu?
+      description: Se houver uma mensagem de erro, remova informações sensíveis antes de colá-la.
+    validations:
+      required: true
+  - type: textarea
+    id: ambiente
+    attributes:
+      label: Ambiente
+      description: Sistema, navegador, versão do aplicativo e modo de abertura (aba ou PWA instalado).
+    validations:
+      required: false
