@@ -61,3 +61,30 @@ test("consulta Reader e troca a sessão pelo vínculo via RPC", async ({
     hasSession: false,
   });
 });
+
+test("decodifica os ícones de instalação servidos pelo Worker", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const dimensions = await page.evaluate(async () => {
+    const manifest = await (
+      await fetch(document.querySelector('link[rel="manifest"]').href)
+    ).json();
+    const apple = document.querySelector('link[rel="apple-touch-icon"]').href;
+    return Promise.all(
+      [apple, ...manifest.icons.map((icon) => icon.src)].map(async (src) => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        return [image.naturalWidth, image.naturalHeight];
+      }),
+    );
+  });
+  expect(dimensions).toEqual(
+    expect.arrayContaining([
+      [180, 180],
+      [192, 192],
+      [512, 512],
+    ]),
+  );
+});

@@ -15,6 +15,8 @@ Abra `coverage/index.html` para inspecionar cada linha e cada condição. Para a
 
 ## Testar o Worker
 
+Os comandos `npm run check:worker`, `npm run deploy` e `npm run package` [validam os arquivos do PWA](../scripts/validate-pwa.mjs) antes de continuar. Para personalizar os ícones, preserve os nomes e as dimensões dos PNGs de 180, 192 e 512 pixels. O manifesto deve declarar os ícones de 192 e 512 pixels, usar `display` igual a `standalone` e manter `id`, `scope` e `start_url` na raiz. O teste no Chromium abre e decodifica os três ícones servidos pelo Worker.
+
 Use `npm run check:worker` para validar o pacote do Wrangler sem publicar. Para executar os testes de navegador, instale o Chromium com `npx playwright install --with-deps chromium` e rode `npm run test:e2e`. Para usar o Chromium do sistema, informe o caminho em `CHROMIUM_PATH`.
 
 A suíte inicia o Wrangler local nas portas 8790 e 8791. Ela verifica a página de configuração sem backend, o PWA conectado a um [Reader simulado](../e2e/reader.js), os arquivos servidos e a troca de sessão por RPC. Os testes unitários de [roteamento](../tests/subscriber.test.js) cobrem recusas e isolamento de Providers. Para validar passkeys e avisos em um aparelho real, siga a [verificação do deploy](devops.md#verificar-o-deploy).

@@ -4,16 +4,21 @@
 
 Em [GitHub Releases](https://github.com/Malnati/private-subscriber/releases), selecione uma versão compatível com a API. Os arquivos `private-subscriber-*.tar.gz` e `.zip` contêm o mesmo PWA estático e o guia de instalação. Os arquivos **Source code** do GitHub contêm o projeto completo para [publicar o Worker](cloudflare.md).
 
-Para verificar os artefatos de uma versão pública, ajuste a tag abaixo. Use o GitHub CLI e GNU coreutils em uma pasta vazia.
+Para verificar os artefatos de uma versão pública, ajuste a tag abaixo. Use uma versão do GitHub CLI com `gh attestation verify` e GNU coreutils em uma pasta vazia.
 
 ```bash
 set -euo pipefail
 repo=Malnati/private-subscriber
-tag=v1.0.0
+tag=v0.1.0-rc.1
 gh release download "$tag" --repo "$repo" --pattern 'private-subscriber-*' --pattern SHA256SUMS
 sha256sum --check SHA256SUMS
 pkg="private-subscriber-${tag#v}.tar.gz"
-gh attestation verify "$pkg" --repo "$repo"
+if ! gh attestation verify "$pkg" --repo "$repo" --source-ref "refs/tags/$tag"; then
+  # Se o download direto falhar, consulte a assinatura pela API do GitHub.
+  digest=$(sha256sum "$pkg" | cut -d ' ' -f 1)
+  gh api "repos/$repo/attestations/sha256:$digest" --jq '.attestations[].bundle | select(. != null)' > attestation.jsonl
+  gh attestation verify "$pkg" --repo "$repo" --source-ref "refs/tags/$tag" --bundle attestation.jsonl
+fi
 tar -xzf "$pkg"
 ```
 
