@@ -2,6 +2,8 @@
 
 # Publicar a Caixa Privada
 
+Para instalar na Cloudflare, siga o [guia do Worker independente](cloudflare.md). Para usar os arquivos prontos no seu servidor, consulte as [releases](releases.md).
+
 O pacote em [`frontend/standalone/push/`](../frontend/standalone/push/) contém o cliente compilado. O exemplo usa Caddy 2 em Linux e uma API já provisionada na mesma máquina. Substitua `caixa.example.org` pelo domínio real. O repositório não fornece o servidor de mensagens, o terminal para aprovação de aparelhos ou chaves de produção.
 
 ## Antes de publicar
@@ -25,7 +27,7 @@ Sem vínculos, o PWA usa `app-start`, `app-finish` e `app-logout` no leitor padr
 
 Com vínculo existente, o PWA solicita um desafio de uso único em `unlock` e envia a resposta WebAuthn a `session`. O cadastro inicial já retorna uma sessão após verificar a criação da credencial. A aprovação no terminal continua obrigatória. O token fica apenas na memória do documento e expira em até 900 segundos. Cada leitura e alteração de avisos usa uma operação de uso único vinculada à sessão. O app encerra o acesso em caso de HTTP 401. Em caso de atualização com versões incompatíveis, feche e reabra o PWA sem limpar o IndexedDB.
 
-Para vários Providers, configure o [adaptador do Private Topic](https://github.com/Malnati/private-topic/blob/main/docs/devops.md#autorizar-outros-providers). Ele deve tratar `POST /vault/connect` internamente. Preserve `Origin`, `X-Private-Source`, `X-Private-Device`, `X-Private-Session` e `X-Private-Topic-Server` até o adaptador. Nunca repasse o token de origem ao servidor de destino. O exemplo de servidor único abaixo dispensa essa troca.
+Para vários Providers, configure o [Worker do Subscriber](cloudflare.md#outros-providers). Ele deve tratar `POST /vault/connect` internamente. Preserve `Origin`, `X-Private-Source`, `X-Private-Device`, `X-Private-Session` e `X-Private-Topic-Server` até o adaptador. Nunca repasse o token de origem ao servidor de destino. O exemplo de servidor único abaixo dispensa essa troca.
 
 ## Configurar o ambiente
 
@@ -51,7 +53,7 @@ O adaptador da mesma origem anuncia o endereço padrão em `X-Private-Topic-Serv
 
 O PWA continua enviando as operações para `/vault/*` na origem do app. O cabeçalho `X-Private-Topic-Server` da requisição identifica o servidor de destino. Quando o cabeçalho está ausente, mantenha o servidor padrão dos vínculos antigos. Recuse endereços desconhecidos e nunca repasse a requisição a outro servidor em caso de erro.
 
-No Cloudflare, siga o [guia de configuração dos Providers](https://github.com/Malnati/private-topic/blob/main/docs/devops.md#autorizar-outros-providers). O exemplo de Caddy abaixo usa apenas um backend. Para aceitar outros servidores, o backend deve implementar o mesmo catálogo e o roteamento por endereço autorizado.
+No Cloudflare, siga o [guia de configuração dos Providers](cloudflare.md#outros-providers). O exemplo de Caddy abaixo usa apenas um backend. Para aceitar outros servidores, o backend deve implementar o mesmo catálogo e o roteamento por endereço autorizado.
 
 ## Preparar uma versão
 

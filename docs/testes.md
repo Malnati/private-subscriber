@@ -2,7 +2,7 @@
 
 # Testar o leitor e o service worker
 
-Use Node.js 22.13 ou posterior da série 22, ou Node.js 24 ou posterior, com npm. Na raiz do repositório, execute `npm ci` para instalar as dependências de desenvolvimento. Os arquivos publicados continuam em `frontend/standalone/push/`.
+Use Node.js 22.19 ou posterior da série 22, ou Node.js 24 ou posterior, com npm. Na raiz do repositório, execute `npm ci` para instalar as dependências de desenvolvimento. Os arquivos publicados continuam em `frontend/standalone/push/`.
 
 | Objetivo | Comando |
 | --- | --- |
@@ -11,7 +11,13 @@ Use Node.js 22.13 ou posterior da série 22, ou Node.js 24 ou posterior, com npm
 
 Os comandos exibem um resumo final. Em caso de falha, confira o arquivo, a linha e o nome do cenário indicado. Corrija o problema e repita a execução. O processo retorna código diferente de zero se houver falhas ou se o relatório estiver indisponível.
 
-Abra `coverage/index.html` para inspecionar cada linha e cada condição. Para automação, leia `coverage/coverage-summary.json`. A medição inclui o código da aplicação em `admin.js` e `sw.js`. O arquivo `decoder.js` contém a biblioteca externa jsQR e fica fora da medição.
+Abra `coverage/index.html` para inspecionar cada linha e cada condição. Para automação, leia `coverage/coverage-summary.json`. A medição inclui o código da aplicação em `admin.js`, `sw.js` e `src/subscriber.js`. O arquivo `decoder.js` contém a biblioteca externa jsQR e fica fora da medição.
+
+## Testar o Worker
+
+Use `npm run check:worker` para validar o pacote do Wrangler sem publicar. Para executar os testes de navegador, instale o Chromium com `npx playwright install --with-deps chromium` e rode `npm run test:e2e`. Para usar o Chromium do sistema, informe o caminho em `CHROMIUM_PATH`.
+
+A suíte inicia o Wrangler local nas portas 8790 e 8791. Ela verifica a página de configuração sem backend, o PWA conectado a um [Reader simulado](../e2e/reader.js), os arquivos servidos e a troca de sessão por RPC. Os testes unitários de [roteamento](../tests/subscriber.test.js) cobrem recusas e isolamento de Providers. Para validar passkeys e avisos em um aparelho real, siga a [verificação do deploy](devops.md#verificar-o-deploy).
 
 ## Como adicionar um cenário
 
