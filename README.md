@@ -78,6 +78,13 @@ Você pode [adicionar outros servidores autorizados por QR Code](docs/uso.md#adi
 
 Com Node.js 24, execute `npm ci` e `npm run --silent coverage` na raiz do projeto. Consulte o [guia de testes](docs/testes.md) para interpretar a cobertura e acrescentar cenários.
 
+## Comunidade
+
+Consulte o [guia de suporte](SUPPORT.md) para tirar dúvidas ou [relate uma barreira de acessibilidade](ACCESSIBILITY.md).
+Para propor mudanças, leia [como contribuir](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
+
+**Suspeita de vulnerabilidade?** Siga a [política de segurança](SECURITY.md) antes de abrir uma issue.
+
 ## Licença
 
 [MIT](LICENSE) para o projeto. O decodificador de QR Code inclui [jsQR 1.4.0](frontend/standalone/push/decoder.js), sob a licença Apache 2.0.
