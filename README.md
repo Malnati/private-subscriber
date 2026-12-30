@@ -26,6 +26,8 @@ O Worker serve o PWA com Workers Static Assets e usa o Service Binding `READER` 
 
 ## Publicar sua própria caixa
 
+**Do terminal ao PWA** · [Guia interativo](https://malnati.github.io/private-cli/docs/setup.html) · [Guia em Markdown](https://github.com/Malnati/private-cli/blob/main/docs/setup.md)
+
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Malnati/private-subscriber)
 
 [Use this template](https://github.com/Malnati/private-subscriber/generate) · [Workers Template](docs/cloudflare.md#use-o-template-pela-linha-de-comando) · [GitHub Releases](https://github.com/Malnati/private-subscriber/releases)
