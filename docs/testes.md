@@ -2,7 +2,7 @@
 
 # Testar o leitor e o service worker
 
-Use Node.js 22.19 ou posterior da série 22, ou Node.js 24 ou posterior, com npm. Na raiz do repositório, execute `npm ci` para instalar as dependências de desenvolvimento. Os arquivos publicados continuam em `frontend/standalone/push/`.
+Use npm e Node.js 22.22.2 ou posterior da série 22, 24.15 ou posterior da série 24, ou 26 ou superior. Na raiz do repositório, execute `npm ci` para instalar as dependências de desenvolvimento. Os arquivos publicados continuam em `frontend/standalone/push/`.
 
 | Objetivo | Comando |
 | --- | --- |
