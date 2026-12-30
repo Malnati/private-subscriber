@@ -16,7 +16,25 @@
   <a href="docs/devops.md#servir-com-caddy"><strong>Exemplo com Caddy</strong></a>
 </p>
 
+<!-- dash-content-start -->
+
 **Private Subscriber** reúne notificações por tópico em um aplicativo instalável. Na tela bloqueada, o aviso informa apenas que há atividade. Para ler a mensagem, abra a caixa e confirme sua identidade com a chave de acesso do aparelho.
+
+O Worker serve o PWA com Workers Static Assets e usa o Service Binding `READER` para consultar a entrada privada `Reader` do Private Topic. O operador pode autorizar outros Providers na mesma conta. Sem um leitor vinculado, a página inicial orienta a configuração e a API permanece indisponível.
+
+<!-- dash-content-end -->
+
+## Publicar sua própria caixa
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Malnati/private-subscriber)
+
+[Use this template](https://github.com/Malnati/private-subscriber/generate) · [Workers Template](docs/cloudflare.md#use-o-template-pela-linha-de-comando) · [GitHub Releases](https://github.com/Malnati/private-subscriber/releases)
+
+[Escolha os endereços](docs/cloudflare.md#escolha-os-endereços) e publique o leitor e o [Private Topic](https://github.com/Malnati/private-topic) separadamente. Depois, [conecte o Reader](docs/cloudflare.md#conecte-o-reader). Para publicar o PWA com Caddy, use o [pacote estático de uma release](docs/releases.md).
+
+Para testar o template localmente, use Node.js 24 e execute `npm ci` e `npm run dev` na raiz. O leitor dispensa secrets e o checkout do backend.
+
+## Instância da Aneety
 
 <p align="center">
   <a href="https://private-subscriber.aneety.com/">
@@ -51,7 +69,7 @@ Você pode [adicionar outros servidores autorizados por QR Code](docs/uso.md#adi
 
 ## O que está neste repositório
 
-[**frontend/standalone/push/**](frontend/standalone/push/) contém o PWA compilado, pronto para servir na raiz de um domínio dedicado. A publicação dos arquivos dispensa Node.js e uma etapa de compilação.
+[**frontend/standalone/push/**](frontend/standalone/push/) contém o PWA compilado, pronto para servir na raiz de um domínio dedicado. A publicação dos arquivos estáticos dispensa Node.js e uma etapa de compilação. O [Worker](src/subscriber.js) adiciona as rotas do leitor quando hospedado na Cloudflare.
 
 > [!IMPORTANT]
 > Para vincular aparelhos e ler mensagens, a mesma origem deve fornecer `/reader.json` e uma API compatível em `/vault/`. O backend e o terminal de administração são externos a este repositório.

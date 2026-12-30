@@ -16,6 +16,11 @@ Para receber mensagens no celular, siga o [guia do usuário](uso.md). Para publi
 
 Se perdeu o celular ou vai trocá-lo, veja [como solicitar a revogação do aparelho](uso.md#trocar-ou-perder-o-aparelho). Para dificuldades com a câmera, o código ou a leitura, consulte [problemas frequentes](uso.md#problemas-frequentes).
 
+## Distribuição
+
+- [GitHub Template, Deploy to Cloudflare e Workers Template](cloudflare.md)
+- [Instalar, verificar ou publicar uma release](releases.md)
+
 ## Publicar o PWA
 
 1. [Conferir os requisitos de HTTPS e as rotas da API](devops.md#antes-de-publicar)
