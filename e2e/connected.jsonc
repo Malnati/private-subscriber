@@ -1,0 +1,15 @@
+{
+  "name": "subscriber-test",
+  "main": "../src/subscriber.js",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "../frontend/standalone/push",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  "vars": { "TOPIC_ORIGIN": "https://api.example.org" },
+  "services": [
+    { "binding": "READER", "service": "topic-test", "entrypoint": "Reader" }
+  ]
+}

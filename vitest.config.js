@@ -5,7 +5,7 @@ export default defineConfig({
     include: ["tests/**/*.test.js"],
     coverage: {
       reportOnFailure: true,
-      include: ["frontend/standalone/push/{admin,sw}.js"],
+      include: ["frontend/standalone/push/{admin,sw}.js", "src/subscriber.js"],
       reporter: ["json-summary", "html"],
     },
   },

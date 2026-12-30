@@ -1,17 +1,37 @@
 {
-  "name": "private-subscriber",
+  "name": "private-subscriber-template",
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.13.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0"
   },
   "scripts": {
     "test": "node scripts/test.mjs",
-    "coverage": "node scripts/test.mjs --coverage"
+    "coverage": "node scripts/test.mjs --coverage",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check:worker": "wrangler deploy --dry-run",
+    "test:e2e": "playwright test",
+    "package": "bash scripts/package.sh"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@vitest/coverage-v8": "^4.1.12",
     "jsdom": "^29.1.1",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.177.0"
+  },
+  "description": "Deploy an installable private inbox with passkeys and Web Push on Cloudflare Workers.",
+  "cloudflare": {
+    "label": "Private Subscriber",
+    "products": [
+      "Workers",
+      "Workers Static Assets"
+    ],
+    "bindings": {
+      "TOPIC_ORIGIN": {
+        "description": "Canonical HTTPS origin of the default Private Topic provider, without trailing slash. Configure the READER service binding before pairing."
+      }
+    }
   }
 }
